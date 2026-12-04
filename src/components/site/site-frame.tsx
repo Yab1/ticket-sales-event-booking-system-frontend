@@ -1,18 +1,78 @@
-import Link from "next/link";
+"use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+
+import { useQueryClient } from "@tanstack/react-query";
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useSession } from "@/hooks/use-session";
+import { api } from "@/lib/api/client";
+import { endpoints } from "@/lib/api/endpoints";
+import { hasPermission } from "@/lib/auth/permissions";
 import { cn } from "@/lib/utils";
 
-const links = [
-  { href: "/events", label: "Events" },
-  { href: "/bookings", label: "Bookings" },
-  { href: "/tickets", label: "Tickets" },
-  { href: "/organizer", label: "Organizer" },
-  { href: "/pos", label: "POS" },
-  { href: "/scan", label: "Scan" },
-  { href: "/admin", label: "Admin" },
-];
+type NavLink = {
+  href: string;
+  label: string;
+  show: boolean;
+};
 
 export function SiteFrame({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { data: session, isLoading } = useSession();
+  const user = session?.user;
+  const [signingOut, setSigningOut] = useState(false);
+
+  const links = useMemo<NavLink[]>(
+    () => [
+      { href: "/events", label: "Events", show: true },
+      { href: "/bookings", label: "Bookings", show: Boolean(user) },
+      { href: "/tickets", label: "Tickets", show: Boolean(user) },
+      {
+        href: "/organizer",
+        label: "Organizer",
+        show: hasPermission(user?.roles, "organizer:view"),
+      },
+      {
+        href: "/pos",
+        label: "POS",
+        show: hasPermission(user?.roles, "pos:view"),
+      },
+      {
+        href: "/scan",
+        label: "Scan",
+        show: hasPermission(user?.roles, "scanner:view"),
+      },
+      {
+        href: "/admin",
+        label: "Admin",
+        show: hasPermission(user?.roles, "admin:view"),
+      },
+    ],
+    [user]
+  );
+
+  async function logout() {
+    setSigningOut(true);
+    try {
+      await api(endpoints.logout, { method: "POST" });
+      queryClient.setQueryData(["session"], null);
+      queryClient.clear();
+      router.push("/");
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
   return (
     <div className="dark bg-background text-foreground min-h-screen [font-family:var(--font-space),ui-sans-serif,system-ui,sans-serif]">
       <header className="sticky top-0 z-20 border-b border-white/10 bg-black/80 backdrop-blur">
@@ -21,18 +81,75 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
             TICKET <span className="text-amber-300">SALES</span>
           </Link>
           <nav className="hidden items-center gap-5 text-sm text-white/70 lg:flex">
-            {links.map((link) => (
-              <Link key={link.href} href={link.href} className="transition hover:text-amber-300">
-                {link.label}
-              </Link>
-            ))}
+            {links
+              .filter((link) => link.show)
+              .map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="transition hover:text-amber-300"
+                >
+                  {link.label}
+                </Link>
+              ))}
           </nav>
-          <Link
-            href="/login"
-            className="ml-auto inline-flex h-8 items-center rounded-full border border-white/20 px-3 text-sm transition hover:border-amber-300 hover:bg-amber-300 hover:text-black"
-          >
-            Sign in
-          </Link>
+
+          <div className="ml-auto">
+            {isLoading ? (
+              <span className="inline-flex h-8 w-24 animate-pulse rounded-full bg-white/10" />
+            ) : user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex h-8 items-center rounded-full border border-white/20 px-3 text-sm transition hover:border-amber-300 hover:bg-amber-300 hover:text-black"
+                  >
+                    {user.name || user.email}
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="border-white/10 bg-[#1A1D24] text-white"
+                >
+                  <DropdownMenuItem
+                    className="focus:bg-white/10"
+                    onSelect={(event) => {
+                      event.preventDefault();
+                      router.push("/bookings");
+                    }}
+                  >
+                    Bookings
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="focus:bg-white/10"
+                    onSelect={(event) => {
+                      event.preventDefault();
+                      router.push("/tickets");
+                    }}
+                  >
+                    Tickets
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="focus:bg-white/10"
+                    disabled={signingOut}
+                    onSelect={(event) => {
+                      event.preventDefault();
+                      void logout();
+                    }}
+                  >
+                    {signingOut ? "Signing out..." : "Sign out"}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Link
+                href="/login"
+                className="inline-flex h-8 items-center rounded-full border border-white/20 px-3 text-sm transition hover:border-amber-300 hover:bg-amber-300 hover:text-black"
+              >
+                Sign in
+              </Link>
+            )}
+          </div>
         </div>
       </header>
       {children}
@@ -40,15 +157,23 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-8 text-sm text-white/60 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <p>Ticket sales for events in Addis Ababa.</p>
           <div className="flex flex-wrap gap-4">
-            <Link href="/organizer/register" className="transition hover:text-amber-300">
+            <Link href="/events" className="transition hover:text-amber-300">
+              Browse events
+            </Link>
+            <Link
+              href="/organizer/register"
+              className="transition hover:text-amber-300"
+            >
               Host an event
             </Link>
-            <Link href="/organizer/events/new" className="transition hover:text-amber-300">
-              Create event
-            </Link>
-            <Link href="/admin/payouts" className="transition hover:text-amber-300">
-              Payouts
-            </Link>
+            {hasPermission(user?.roles, "organizer:view") ? (
+              <Link
+                href="/organizer/events/new"
+                className="transition hover:text-amber-300"
+              >
+                Create event
+              </Link>
+            ) : null}
           </div>
         </div>
       </footer>
