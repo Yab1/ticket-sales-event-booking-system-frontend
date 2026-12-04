@@ -53,14 +53,21 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
 export function Poster({
   tone,
   title,
+  imageUrl,
   className,
 }: {
   tone: string;
   title: string;
+  imageUrl?: string | null;
   className?: string;
 }) {
   return (
-    <div className={cn("relative overflow-hidden bg-black", tone, className)}>
+    <div className={cn("relative overflow-hidden bg-black", !imageUrl && tone, className)}>
+      {imageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={imageUrl} alt={title} className="absolute inset-0 h-full w-full object-cover" />
+      ) : null}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
       <span className="absolute bottom-4 left-4 text-xs tracking-[0.2em] text-white/80 uppercase">
         {title}
       </span>

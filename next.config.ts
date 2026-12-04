@@ -19,6 +19,18 @@ const contentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  async rewrites() {
+    if (!env.API_URL) {
+      return [];
+    }
+    const apiOrigin = env.API_URL.replace(/\/$/, "");
+    return [
+      {
+        source: "/media/:path*",
+        destination: `${apiOrigin}/media/:path*`,
+      },
+    ];
+  },
   async headers() {
     return [
       {

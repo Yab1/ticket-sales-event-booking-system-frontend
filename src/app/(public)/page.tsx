@@ -9,7 +9,16 @@ import { EventCatalog } from "@/components/site/event-catalog";
 import { Poster } from "@/components/site/site-frame";
 import { fetchEvents, fetchTicketTypes } from "@/lib/api/loaders";
 import { listResults } from "@/lib/api/ticketing";
-import { eventPath, eventTone, formatDateOnly, formatEtb, formatTimeOnly, fromPrice, soldOut } from "@/lib/catalog";
+import {
+  eventPath,
+  eventTone,
+  formatDateOnly,
+  formatEtb,
+  formatTimeOnly,
+  fromPrice,
+  mediaUrl,
+  soldOut,
+} from "@/lib/catalog";
 
 export default function HomePage() {
   const eventsQuery = useQuery({
@@ -45,6 +54,7 @@ export default function HomePage() {
           <Poster
             tone={eventTone(hero.event.id)}
             title={hero.event.category}
+            imageUrl={mediaUrl(hero.event.cover_image)}
             className="min-h-[28rem] rounded-[2rem]"
           />
           <div className="pb-2">

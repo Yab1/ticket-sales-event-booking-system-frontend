@@ -1,7 +1,14 @@
 import Link from "next/link";
 
 import { Poster } from "@/components/site/site-frame";
-import { type ApiEvent, eventPath, eventTone, formatDateOnly, formatEtb } from "@/lib/catalog";
+import {
+  type ApiEvent,
+  eventPath,
+  eventTone,
+  formatDateOnly,
+  formatEtb,
+  mediaUrl,
+} from "@/lib/catalog";
 
 export function EventCard({
   event,
@@ -17,7 +24,12 @@ export function EventCard({
   return (
     <article className="group flex flex-col">
       <Link href={href} className="block">
-        <Poster tone={eventTone(event.id)} title={event.category} className="aspect-[3/4] rounded-2xl" />
+        <Poster
+          tone={eventTone(event.id)}
+          title={event.category}
+          imageUrl={mediaUrl(event.cover_image)}
+          className="aspect-[3/4] rounded-2xl"
+        />
       </Link>
       <div className="flex items-start justify-between gap-3 pt-3">
         <div>

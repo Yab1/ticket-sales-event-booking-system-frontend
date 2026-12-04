@@ -73,25 +73,42 @@ export function formatTimeOnly(value: string) {
   }).format(date);
 }
 
-export function titleToSlug(title: string) {
-  return title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+export function eventPath(event: Pick<ApiEvent, "reference_id">) {
+  return `/events/${event.reference_id}`;
 }
 
-export function eventPath(event: Pick<ApiEvent, "id" | "title">) {
-  return `/events/${titleToSlug(event.title)}--${event.id}`;
-}
-
+/** Accept a bare reference id, or an older `title--TS-EVT-XXXXXX` slug. */
 export function eventIdFromSlug(value: string) {
-  const parts = value.split("--");
-  return parts[parts.length - 1] ?? value;
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return "";
+  }
+  const parts = trimmed.split("--");
+  return decodeURIComponent(parts[parts.length - 1] ?? trimmed);
 }
 
 export function eventTone(value: string) {
   const sum = [...value].reduce((total, char) => total + char.charCodeAt(0), 0);
   return tones[sum % tones.length];
+}
+
+/** Normalize backend cover URLs so the Next `/media` rewrite can serve them. */
+export function mediaUrl(value?: string | null) {
+  if (!value) {
+    return null;
+  }
+  if (value.startsWith("/media/")) {
+    return value;
+  }
+  try {
+    const parsed = new URL(value);
+    if (parsed.pathname.startsWith("/media/")) {
+      return parsed.pathname;
+    }
+  } catch {
+    // Keep the original string for non-URL relative paths.
+  }
+  return value;
 }
 
 export function soldOut(ticketTypes: ApiTicketType[]) {

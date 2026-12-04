@@ -24,7 +24,12 @@ const publicPrefixes = [
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (pathname.startsWith("/api/auth") || pathname.startsWith("/api/health")) {
+  if (
+    pathname.startsWith("/api/auth") ||
+    pathname.startsWith("/api/health") ||
+    pathname.startsWith("/api/ticketing") ||
+    pathname.startsWith("/media/")
+  ) {
     return NextResponse.next();
   }
 

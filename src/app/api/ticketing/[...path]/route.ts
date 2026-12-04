@@ -15,6 +15,20 @@ const PUBLIC_PATHS = new Set([
   "organizers/register",
 ]);
 
+function isPublicTicketing(method: string, joinedPath: string) {
+  if (PUBLIC_PATHS.has(joinedPath)) {
+    return true;
+  }
+  if (method !== "GET") {
+    return false;
+  }
+  return (
+    joinedPath === "events" ||
+    joinedPath.startsWith("events/") ||
+    joinedPath === "ticket-types"
+  );
+}
+
 async function ensureAccessToken() {
   let access = await readAccessToken();
   const refresh = await readRefreshToken();
@@ -40,7 +54,7 @@ async function forward(
   method: "GET" | "POST" | "PATCH"
 ) {
   const joinedPath = path.join("/");
-  const isPublic = PUBLIC_PATHS.has(joinedPath);
+  const isPublic = isPublicTicketing(method, joinedPath);
   const tokens = await ensureAccessToken();
 
   if (!isPublic && !tokens.access) {
