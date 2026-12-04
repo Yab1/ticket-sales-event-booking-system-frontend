@@ -1,5 +1,5 @@
-import { AppShell } from "@/components/app-shell";
+import { SiteFrame } from "@/components/site/site-frame";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  return <AppShell>{children}</AppShell>;
+  return <SiteFrame>{children}</SiteFrame>;
 }

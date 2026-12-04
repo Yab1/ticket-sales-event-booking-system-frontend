@@ -1,4 +1,4 @@
-import { Geist, Inter } from "next/font/google";
+import { Geist, Inter, Space_Grotesk } from "next/font/google";
 import { cookies } from "next/headers";
 
 import { Providers } from "@/components/providers";
@@ -9,6 +9,7 @@ import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const space = Space_Grotesk({ subsets: ["latin"], variable: "--font-space" });
 
 export const metadata = createMetadata();
 
@@ -34,7 +35,7 @@ export default async function RootLayout({
       data-shadow={theme.shadow}
       data-density={theme.density}
       data-contrast={theme.contrast}
-      className={`${geist.variable} ${inter.variable}`}
+      className={`${geist.variable} ${inter.variable} ${space.variable}`}
     >
       <body>
         <Providers theme={theme}>{children}</Providers>

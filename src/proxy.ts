@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-import { hasPermission } from "@/lib/auth/permissions";
 import { ACCESS_COOKIE, REFRESH_COOKIE, readToken } from "@/lib/auth/session";
 
 const publicPaths = new Set([
@@ -10,7 +9,23 @@ const publicPaths = new Set([
   "/register",
   "/forgot-password",
   "/reset-password",
+  "/dashboard",
+  "/checkout",
+  "/bookings",
+  "/admin",
 ]);
+
+const publicPrefixes = [
+  "/events",
+  "/organizer",
+  "/tickets",
+  "/bookings",
+  "/pos",
+  "/scan",
+  "/payouts",
+  "/admin",
+  "/checkout",
+];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -24,7 +39,9 @@ export function proxy(request: NextRequest) {
     request.cookies.get(REFRESH_COOKIE)?.value,
     "refresh"
   );
-  const isPublic = publicPaths.has(pathname);
+  const isPublic =
+    publicPaths.has(pathname) ||
+    publicPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 
   if (!access && refresh && !isPublic) {
     const refreshUrl = new URL("/api/auth/refresh", request.url);
@@ -34,17 +51,6 @@ export function proxy(request: NextRequest) {
 
   if (!access && !isPublic) {
     return NextResponse.redirect(new URL("/login", request.url));
-  }
-
-  if (access && (pathname === "/login" || pathname === "/register")) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
-  }
-
-  if (
-    pathname.startsWith("/admin") &&
-    !hasPermission(access?.roles, "admin:view")
-  ) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
   return NextResponse.next();
