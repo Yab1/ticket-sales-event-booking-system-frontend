@@ -3,20 +3,31 @@
 import { useMemo, useState } from "react";
 
 import { EventCard } from "@/components/site/event-card";
-import { categories, type CatalogEvent } from "@/lib/catalog";
+import { type ApiEvent } from "@/lib/catalog";
 
-export function EventCatalog({ events }: { events: CatalogEvent[] }) {
+type EventCatalogItem = {
+  event: ApiEvent;
+  fromPrice?: number | null;
+  soldOut?: boolean;
+};
+
+export function EventCatalog({ events }: { events: EventCatalogItem[] }) {
   const [category, setCategory] = useState<string>("All");
   const [query, setQuery] = useState("");
 
+  const categories = useMemo(
+    () => [...new Set(events.map(({ event }) => event.category))].sort(),
+    [events]
+  );
+
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return events.filter((event) => {
+    return events.filter(({ event }) => {
       const matchesCategory = category === "All" || event.category === category;
       const matchesQuery =
         needle.length === 0 ||
         event.title.toLowerCase().includes(needle) ||
-        event.city.toLowerCase().includes(needle);
+        event.venue.toLowerCase().includes(needle);
       return matchesCategory && matchesQuery;
     });
   }, [category, events, query]);
@@ -50,8 +61,8 @@ export function EventCatalog({ events }: { events: CatalogEvent[] }) {
         <p className="mt-10 text-sm text-white/60">No events match that search.</p>
       ) : (
         <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {visible.map((event) => (
-            <EventCard key={event.slug} event={event} />
+          {visible.map(({ event, fromPrice, soldOut }) => (
+            <EventCard key={event.id} event={event} fromPrice={fromPrice} isSoldOut={soldOut} />
           ))}
         </div>
       )}

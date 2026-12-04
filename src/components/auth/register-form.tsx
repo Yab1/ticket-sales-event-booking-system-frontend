@@ -14,9 +14,10 @@ import { ApiError, api } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 
 const schema = z.object({
-  name: z.string().min(1, "Name is required"),
+  username: z.string().min(1, "Username is required"),
   email: z.email(),
   password: z.string().min(8, "Use at least 8 characters"),
+  phone_number: z.string().transform((value) => value.trim()),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -25,12 +26,20 @@ export function RegisterForm() {
   const router = useRouter();
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", email: "", password: "" },
+    defaultValues: { username: "", email: "", password: "", phone_number: "" },
   });
 
   async function onSubmit(values: FormValues) {
     try {
-      await api(endpoints.register, { method: "POST", body: values });
+      await api(endpoints.register, {
+        method: "POST",
+        body: {
+          username: values.username,
+          email: values.email,
+          password: values.password,
+          phone_number: values.phone_number ? Number(values.phone_number) : null,
+        },
+      });
       router.push("/dashboard");
       router.refresh();
     } catch (error) {
@@ -46,12 +55,16 @@ export function RegisterForm() {
       onSubmit={form.handleSubmit(onSubmit)}
     >
       <div className="flex flex-col gap-2">
-        <Label htmlFor="name">Name</Label>
-        <Input id="name" {...form.register("name")} />
+        <Label htmlFor="username">Username</Label>
+        <Input id="username" {...form.register("username")} />
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="email">Email</Label>
         <Input id="email" type="email" {...form.register("email")} />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="phone_number">Phone number</Label>
+        <Input id="phone_number" inputMode="numeric" {...form.register("phone_number")} />
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="password">Password</Label>

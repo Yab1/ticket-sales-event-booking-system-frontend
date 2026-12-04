@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { env } from "@/env/server";
-import type { BackendEndpoint } from "@/lib/api/endpoints";
-
-export function backendUrl(path: BackendEndpoint) {
+export function backendUrl(path: string) {
   if (!env.API_URL) {
     return null;
   }
@@ -12,8 +10,8 @@ export function backendUrl(path: BackendEndpoint) {
 }
 
 export async function callBackend(
-  path: BackendEndpoint,
-  init: { method?: string; body?: unknown } = {}
+  path: string,
+  init: { method?: string; body?: unknown; headers?: HeadersInit } = {}
 ) {
   const url = backendUrl(path);
   if (!url) {
@@ -22,10 +20,10 @@ export async function callBackend(
 
   return fetch(url, {
     method: init.method ?? "POST",
-    headers:
-      init.body === undefined
-        ? undefined
-        : { "content-type": "application/json" },
+    headers: {
+      ...(init.body === undefined ? {} : { "content-type": "application/json" }),
+      ...init.headers,
+    },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
     cache: "no-store",
   });

@@ -29,11 +29,19 @@ export function ResetPasswordForm() {
 
   async function onSubmit(values: FormValues) {
     try {
+      const uid = searchParams.get("uid");
+      const token = searchParams.get("token");
+      if (!uid || !token) {
+        toast.error("Reset link is missing uid or token");
+        return;
+      }
+
       await api(endpoints.resetPassword, {
         method: "POST",
         body: {
-          token: searchParams.get("token") ?? "fixture",
-          password: values.password,
+          uid,
+          token,
+          new_password: values.password,
         },
       });
       toast.success("Password updated");

@@ -1,14 +1,24 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+
 import { DeskHeader, DeskLink, DeskPanel, DeskTable } from "@/components/desk/desk-ui";
 import { TeamAccountForm } from "@/components/desk/sample-forms";
-import { posAccounts, scannerAccounts } from "@/lib/sample-desk";
-import { definePageMetadata } from "@/lib/seo";
-
-export const generateMetadata = definePageMetadata({
-  title: "Team",
-  description: "POS and scanner accounts.",
-});
+import { fetchPosAccounts, fetchScannerAccounts } from "@/lib/api/loaders";
+import { listResults } from "@/lib/api/ticketing";
 
 export default function OrganizerTeamPage() {
+  const posAccountsQuery = useQuery({
+    queryKey: ["pos-accounts"],
+    queryFn: fetchPosAccounts,
+  });
+  const scannerAccountsQuery = useQuery({
+    queryKey: ["scanner-accounts"],
+    queryFn: fetchScannerAccounts,
+  });
+  const posAccounts = listResults(posAccountsQuery.data ?? []);
+  const scannerAccounts = listResults(scannerAccountsQuery.data ?? []);
+
   return (
     <main className="mx-auto max-w-5xl px-4 py-12">
       <DeskHeader
@@ -22,9 +32,9 @@ export default function OrganizerTeamPage() {
           <DeskTable
             headers={["Name", "Email", "Assigned"]}
             rows={posAccounts.map((account) => [
-              account.name,
+              account.username,
               account.email,
-              account.assigned.join(", "),
+              String(account.is_active),
             ])}
           />
           <div className="mt-6">
@@ -35,9 +45,9 @@ export default function OrganizerTeamPage() {
           <DeskTable
             headers={["Name", "Email", "Assigned"]}
             rows={scannerAccounts.map((account) => [
-              account.name,
+              account.username,
               account.email,
-              account.assigned.join(", "),
+              String(account.is_active),
             ])}
           />
           <div className="mt-6">

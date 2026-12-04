@@ -1,69 +1,68 @@
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { use } from "react";
+
+import { useQuery } from "@tanstack/react-query";
 
 import { DeskHeader, DeskLink, DeskPanel } from "@/components/desk/desk-ui";
 import { ManageEventForm } from "@/components/desk/sample-forms";
-import { eventBySlug } from "@/lib/catalog";
-import { money, organizerEvents } from "@/lib/sample-desk";
-import { createMetadata } from "@/lib/seo";
+import { fetchEvent, fetchTicketTypes } from "@/lib/api/loaders";
+import { listResults } from "@/lib/api/ticketing";
+import { eventPath, formatDateOnly, formatEtb, remainingTickets } from "@/lib/catalog";
 
-export function generateStaticParams() {
-  return organizerEvents.map((event) => ({ slug: event.slug }));
-}
-
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const row = organizerEvents.find((item) => item.slug === slug);
-  return createMetadata({
-    title: row ? `Manage ${row.title}` : "Manage event",
+export default function ManageOrganizerEventPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = use(params);
+  const eventQuery = useQuery({
+    queryKey: ["event", slug],
+    queryFn: () => fetchEvent(slug),
   });
-}
+  const ticketTypesQuery = useQuery({
+    queryKey: ["ticket-types", slug],
+    queryFn: () => fetchTicketTypes(slug),
+  });
+  const event = eventQuery.data;
+  const tickets = listResults(ticketTypesQuery.data ?? []);
 
-export default async function ManageOrganizerEventPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const row = organizerEvents.find((item) => item.slug === slug);
-  const catalog = eventBySlug(slug);
-  if (!row) {
-    notFound();
+  if (!event) {
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-12">
+        <p className="text-sm text-white/60">Loading event...</p>
+      </main>
+    );
   }
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-12">
       <DeskHeader
         eyebrow="Organizer"
-        title={row.title}
-        description={`${row.dateLabel} · ${row.sold}/${row.capacity} sold · ${money(row.grossEtb)}`}
+        title={event.title}
+        description={`${formatDateOnly(event.starts_at)} · ${event.venue} · ${event.status}`}
         actions={
           <>
             <DeskLink href="/organizer/events">All events</DeskLink>
-            {catalog ? (
-              <DeskLink href={`/events/${catalog.slug}`} tone="solid">
-                Public page
-              </DeskLink>
-            ) : null}
+            <DeskLink href={eventPath(event)} tone="solid">
+              Public page
+            </DeskLink>
           </>
         }
       />
       <div className="mt-8 grid gap-4">
         <DeskPanel title="Status">
-          <ManageEventForm title={row.title} status={row.status} />
+          <ManageEventForm eventId={event.id} title={event.title} status={event.status} />
         </DeskPanel>
         <DeskPanel title="Ticket types">
-          {catalog ? (
+          {tickets.length > 0 ? (
             <ul className="space-y-3 text-sm">
-              {catalog.tickets.map((ticket) => (
+              {tickets.map((ticket) => (
                 <li key={ticket.id} className="flex items-center justify-between gap-3">
                   <span>
                     {ticket.name}
                     <span className="block text-xs text-white/50">
-                      {ticket.remaining} left · max {ticket.maxPerOrder}
+                      {remainingTickets(ticket)} left · max {ticket.max_per_purchase}
                     </span>
                   </span>
-                  <span>{money(ticket.priceEtb)}</span>
+                  <span>{formatEtb(ticket.price)}</span>
                 </li>
               ))}
             </ul>

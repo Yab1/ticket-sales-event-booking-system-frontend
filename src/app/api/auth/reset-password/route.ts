@@ -4,8 +4,9 @@ import { callBackend, upstreamFailure } from "@/lib/api/backend";
 import { backendEndpoints } from "@/lib/api/endpoints";
 
 const schema = z.object({
+  uid: z.string().min(1),
   token: z.string().min(1),
-  password: z.string().min(8),
+  new_password: z.string().min(8),
 });
 
 export async function POST(request: Request) {
@@ -17,6 +18,9 @@ export async function POST(request: Request) {
   const upstream = await callBackend(backendEndpoints.resetPassword, {
     body: parsed.data,
   });
+  if (!upstream) {
+    return Response.json({ message: "API_URL is not configured" }, { status: 500 });
+  }
   if (upstream && !upstream.ok) {
     return upstreamFailure(upstream);
   }

@@ -1,13 +1,18 @@
-import { DeskHeader, DeskLink, DeskTable, StatusPill } from "@/components/desk/desk-ui";
-import { attendanceRows } from "@/lib/sample-desk";
-import { definePageMetadata } from "@/lib/seo";
+"use client";
 
-export const generateMetadata = definePageMetadata({
-  title: "Attendance",
-  description: "Check-in records for assigned events.",
-});
+import { useQuery } from "@tanstack/react-query";
+
+import { DeskHeader, DeskLink, DeskTable, StatusPill } from "@/components/desk/desk-ui";
+import { fetchCheckIns } from "@/lib/api/loaders";
+import { listResults } from "@/lib/api/ticketing";
 
 export default function AttendancePage() {
+  const checkInsQuery = useQuery({
+    queryKey: ["check-ins"],
+    queryFn: fetchCheckIns,
+  });
+  const rows = listResults(checkInsQuery.data ?? []);
+
   return (
     <main className="mx-auto max-w-4xl px-4 py-12">
       <DeskHeader
@@ -23,21 +28,15 @@ export default function AttendancePage() {
       <div className="mt-8 rounded-3xl border border-white/10 bg-white/5 p-5">
         <DeskTable
           headers={["When", "Code", "Event", "Ticket", "Result"]}
-          rows={attendanceRows.map((row) => [
-            row.at,
-            row.code,
-            row.eventTitle,
-            row.ticketName,
+          rows={rows.map((row) => [
+            row.checked_in_at,
+            row.ticket_id,
+            row.event_id,
+            row.scanner_account_id,
             <StatusPill
               key={row.id}
-              label={row.result}
-              tone={
-                row.result === "Accepted"
-                  ? "good"
-                  : row.result === "Already used"
-                    ? "warn"
-                    : "bad"
-              }
+              label="Accepted"
+              tone="good"
             />,
           ])}
         />

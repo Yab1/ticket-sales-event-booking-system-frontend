@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import {
   clearAuthCookies,
-  readRefreshUser,
+  readRefreshToken,
   setAccessCookie,
 } from "@/app/api/auth/session-cookie";
 import { callBackend, upstreamFailure } from "@/lib/api/backend";
@@ -16,40 +16,53 @@ function safeNextPath(value: string | null) {
 }
 
 export async function POST() {
-  const user = await readRefreshUser();
-  if (!user) {
+  const refresh = await readRefreshToken();
+  if (!refresh) {
     return clearAuthCookies(
       NextResponse.json({ message: "Session expired" }, { status: 401 })
     );
   }
 
-  const upstream = await callBackend(backendEndpoints.refresh);
-  if (upstream && !upstream.ok) {
+  const upstream = await callBackend(backendEndpoints.refresh, {
+    body: { refresh },
+  });
+  if (!upstream) {
+    return clearAuthCookies(
+      NextResponse.json({ message: "API_URL is not configured" }, { status: 500 })
+    );
+  }
+  if (!upstream.ok) {
     return clearAuthCookies(await upstreamFailure(upstream));
   }
 
-  return setAccessCookie(NextResponse.json({ user }), user);
+  const tokens = (await upstream.json()) as { result: { access: string } };
+  return setAccessCookie(NextResponse.json({ ok: true }), tokens.result.access);
 }
 
 export async function GET(request: Request) {
   const nextPath = safeNextPath(new URL(request.url).searchParams.get("next"));
-  const user = await readRefreshUser();
+  const refresh = await readRefreshToken();
 
-  if (!user) {
+  if (!refresh) {
     return clearAuthCookies(
       NextResponse.redirect(new URL("/login", request.url))
     );
   }
 
-  const upstream = await callBackend(backendEndpoints.refresh);
-  if (upstream && !upstream.ok) {
+  const upstream = await callBackend(backendEndpoints.refresh, {
+    body: { refresh },
+  });
+  if (!upstream) {
+    return clearAuthCookies(
+      NextResponse.redirect(new URL("/login", request.url))
+    );
+  }
+  if (!upstream.ok) {
     return clearAuthCookies(
       NextResponse.redirect(new URL("/login", request.url))
     );
   }
 
-  return setAccessCookie(
-    NextResponse.redirect(new URL(nextPath, request.url)),
-    user
-  );
+  const tokens = (await upstream.json()) as { result: { access: string } };
+  return setAccessCookie(NextResponse.redirect(new URL(nextPath, request.url)), tokens.result.access);
 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { SampleLoginForm } from "@/components/desk/sample-forms";
+import { LoginForm } from "@/components/auth/login-form";
 import { definePageMetadata } from "@/lib/seo";
 
 export const generateMetadata = definePageMetadata({ title: "Sign in" });
@@ -12,10 +12,10 @@ export default function LoginPage() {
         <p className="text-xs tracking-[0.2em] text-white/50 uppercase">Account</p>
         <h1 className="mt-3 text-3xl font-medium">Sign in</h1>
         <p className="mt-3 text-sm text-white/70">
-          Sample sign-in. Pick a demo role to open that desk.
+          Sign in with your ticketing account to open the right desk.
         </p>
       </div>
-      <SampleLoginForm />
+      <LoginForm />
       <div className="flex justify-between text-sm text-white/70">
         <Link href="/forgot-password">Forgot password</Link>
         <Link href="/register">Create account</Link>

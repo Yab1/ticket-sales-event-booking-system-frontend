@@ -1,13 +1,19 @@
-import { DeskHeader, DeskLink, DeskTable } from "@/components/desk/desk-ui";
-import { money, posSales } from "@/lib/sample-desk";
-import { definePageMetadata } from "@/lib/seo";
+"use client";
 
-export const generateMetadata = definePageMetadata({
-  title: "POS sales",
-  description: "Cash sales made by this POS account.",
-});
+import { useQuery } from "@tanstack/react-query";
+
+import { DeskHeader, DeskLink, DeskTable } from "@/components/desk/desk-ui";
+import { fetchPosSales } from "@/lib/api/loaders";
+import { listResults } from "@/lib/api/ticketing";
+import { formatEtb } from "@/lib/catalog";
 
 export default function PosSalesPage() {
+  const salesQuery = useQuery({
+    queryKey: ["pos-sales"],
+    queryFn: fetchPosSales,
+  });
+  const sales = listResults(salesQuery.data ?? []);
+
   return (
     <main className="mx-auto max-w-4xl px-4 py-12">
       <DeskHeader
@@ -23,13 +29,13 @@ export default function PosSalesPage() {
       <div className="mt-8 rounded-3xl border border-white/10 bg-white/5 p-5">
         <DeskTable
           headers={["When", "Event", "Ticket", "Qty", "Total", "Method"]}
-          rows={posSales.map((sale) => [
-            sale.soldAt,
-            sale.eventTitle,
-            sale.ticketName,
-            String(sale.quantity),
-            money(sale.totalEtb),
-            sale.method,
+          rows={sales.map((sale) => [
+            sale.payment?.processed_at ?? "Pending",
+            sale.event_id,
+            sale.items.map((item) => item.ticket_type_id).join(", "),
+            String(sale.items.reduce((sum, item) => sum + item.quantity, 0)),
+            formatEtb(sale.gross),
+            sale.payment?.method ?? sale.channel,
           ])}
         />
       </div>

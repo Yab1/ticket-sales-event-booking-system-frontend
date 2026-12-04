@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { SampleResetForm } from "@/components/desk/sample-forms";
+import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 import { definePageMetadata } from "@/lib/seo";
 
 export const generateMetadata = definePageMetadata({
@@ -13,9 +13,11 @@ export default function ResetPasswordPage() {
       <div>
         <p className="text-xs tracking-[0.2em] text-white/50 uppercase">Account</p>
         <h1 className="mt-3 text-3xl font-medium">Reset password</h1>
-        <p className="mt-3 text-sm text-white/70">Choose a new password for this sample account.</p>
+        <p className="mt-3 text-sm text-white/70">
+          Use the reset link parameters from the backend email flow.
+        </p>
       </div>
-      <SampleResetForm />
+      <ResetPasswordForm />
       <Link className="text-sm text-white/70" href="/login">
         Back to sign in
       </Link>

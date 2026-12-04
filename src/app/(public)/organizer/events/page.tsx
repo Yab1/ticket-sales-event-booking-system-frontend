@@ -1,15 +1,21 @@
+"use client";
+
 import Link from "next/link";
 
-import { DeskHeader, DeskLink, DeskTable, StatusPill } from "@/components/desk/desk-ui";
-import { money, organizerEvents } from "@/lib/sample-desk";
-import { definePageMetadata } from "@/lib/seo";
+import { useQuery } from "@tanstack/react-query";
 
-export const generateMetadata = definePageMetadata({
-  title: "Organizer events",
-  description: "Manage your events.",
-});
+import { DeskHeader, DeskLink, DeskTable, StatusPill } from "@/components/desk/desk-ui";
+import { fetchEvents } from "@/lib/api/loaders";
+import { listResults } from "@/lib/api/ticketing";
+import { eventPath, formatDateOnly } from "@/lib/catalog";
 
 export default function OrganizerEventsPage() {
+  const eventsQuery = useQuery({
+    queryKey: ["events", "organizer-all"],
+    queryFn: () => fetchEvents({ limit: 100, offset: 0 }),
+  });
+  const events = listResults(eventsQuery.data ?? []);
+
   return (
     <main className="mx-auto max-w-5xl px-4 py-12">
       <DeskHeader
@@ -27,26 +33,26 @@ export default function OrganizerEventsPage() {
       />
       <div className="mt-8 rounded-3xl border border-white/10 bg-white/5 p-5">
         <DeskTable
-          headers={["Event", "Date", "Status", "Sold", "Gross", ""]}
-          rows={organizerEvents.map((event) => [
+          headers={["Event", "Date", "Status", "Venue", "Reference", ""]}
+          rows={events.map((event) => [
             event.title,
-            event.dateLabel,
+            formatDateOnly(event.starts_at),
             <StatusPill
-              key={`${event.slug}-status`}
+              key={`${event.id}-status`}
               label={event.status}
               tone={
-                event.status === "Published"
+                event.status === "published"
                   ? "good"
-                  : event.status === "Cancelled"
+                  : event.status === "cancelled"
                     ? "bad"
                     : "neutral"
               }
             />,
-            `${event.sold}/${event.capacity}`,
-            money(event.grossEtb),
+            event.venue,
+            event.reference_id,
             <Link
-              key={`${event.slug}-link`}
-              href={`/organizer/events/${event.slug}`}
+              key={`${event.id}-link`}
+              href={`/organizer/events/${event.id}`}
               className="underline"
             >
               Manage

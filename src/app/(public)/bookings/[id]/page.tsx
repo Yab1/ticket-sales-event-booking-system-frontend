@@ -1,44 +1,40 @@
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { use } from "react";
+
+import { useQuery } from "@tanstack/react-query";
 
 import { DeskHeader, DeskLink, DeskPanel, StatusPill } from "@/components/desk/desk-ui";
-import { money, sampleBookings } from "@/lib/sample-desk";
-import { createMetadata } from "@/lib/seo";
+import { fetchBooking } from "@/lib/api/loaders";
+import { formatEtb } from "@/lib/catalog";
 
-export function generateStaticParams() {
-  return sampleBookings.map((booking) => ({ id: booking.id }));
-}
-
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const booking = sampleBookings.find((item) => item.id === id);
-  return createMetadata({
-    title: booking ? booking.reference : "Booking",
-    description: booking?.eventTitle,
+export default function BookingDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const bookingQuery = useQuery({
+    queryKey: ["booking", id],
+    queryFn: () => fetchBooking(id),
   });
-}
+  const booking = bookingQuery.data;
 
-export default async function BookingDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const booking = sampleBookings.find((item) => item.id === id);
   if (!booking) {
-    notFound();
+    return (
+      <main className="mx-auto max-w-lg px-4 py-12">
+        <p className="text-sm text-white/60">Loading booking...</p>
+      </main>
+    );
   }
 
   return (
     <main className="mx-auto max-w-lg px-4 py-12">
       <DeskHeader
         eyebrow="Booking"
-        title={booking.reference}
-        description={booking.eventTitle}
+        title={booking.reference_id}
+        description={booking.event_id}
         actions={
           <>
             <DeskLink href="/bookings">All bookings</DeskLink>
-            {booking.status === "Confirmed" ? (
+            {booking.status === "confirmed" ? (
               <DeskLink href="/tickets" tone="solid">
                 Open tickets
               </DeskLink>
@@ -53,36 +49,25 @@ export default async function BookingDetailPage({
               <StatusPill
                 label={booking.status}
                 tone={
-                  booking.status === "Confirmed"
+                  booking.status === "confirmed"
                     ? "good"
-                    : booking.status === "Failed"
+                    : booking.status === "failed"
                       ? "bad"
                       : "warn"
                 }
               />
             </Row>
-            <Row label="Event">
-              <Link href={`/events/${booking.eventSlug}`} className="underline">
-                {booking.eventTitle}
-              </Link>
-            </Row>
             <Row label="Tickets">
-              {booking.quantity} × {booking.ticketName}
+              {booking.items.map((item) => `${item.quantity} × ${item.ticket_type_id}`).join(", ")}
             </Row>
-            <Row label="Total">{money(booking.totalEtb)}</Row>
-            <Row label="Paid">{booking.paidAt}</Row>
+            <Row label="Total">{formatEtb(booking.gross)}</Row>
+            <Row label="Payment">{booking.payment?.status ?? "Not started"}</Row>
           </dl>
         </DeskPanel>
-        {booking.status === "Pending payment" ? (
+        {booking.status === "pending" ? (
           <DeskPanel>
             <p className="text-sm text-white/70">
-              This sample booking is waiting on payment.{" "}
-              <Link
-                href={`/checkout?event=${booking.eventSlug}&ticket=regular&qty=${booking.quantity}`}
-                className="underline"
-              >
-                Continue to checkout
-              </Link>
+              This booking is waiting on payment. Start the payment again from the event page.
             </p>
           </DeskPanel>
         ) : null}

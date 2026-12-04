@@ -19,6 +19,13 @@ type RequestOptions = Omit<RequestInit, "body"> & {
   skipAuthRefresh?: boolean;
 };
 
+type Envelope<T> = {
+  status: "success" | "error";
+  result: T;
+  meta?: { version: string };
+  message?: string;
+};
+
 let refreshRequest: Promise<boolean> | null = null;
 
 function redirectToLogin() {
@@ -104,7 +111,10 @@ export async function api<T>(path: Endpoint, options: RequestOptions = {}) {
   }
 
   const payload = (await response.json().catch(() => null)) as
-    { message?: string } | T | null;
+    | { message?: string; result?: unknown; status?: string }
+    | Envelope<T>
+    | T
+    | null;
 
   if (!response.ok) {
     const message =
@@ -119,6 +129,16 @@ export async function api<T>(path: Endpoint, options: RequestOptions = {}) {
       status: response.status,
     });
     throw new ApiError(message, response.status);
+  }
+
+  if (
+    payload &&
+    typeof payload === "object" &&
+    "status" in payload &&
+    "result" in payload &&
+    (payload.status === "success" || payload.status === "error")
+  ) {
+    return payload.result as T;
   }
 
   return payload as T;

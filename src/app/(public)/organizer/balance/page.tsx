@@ -1,14 +1,24 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+
 import { DeskHeader, DeskLink, DeskPanel, DeskTable, StatusPill, StatGrid } from "@/components/desk/desk-ui";
 import { PayoutRequestForm } from "@/components/desk/sample-forms";
-import { money, organizerPayoutHistory, organizerStats } from "@/lib/sample-desk";
-import { definePageMetadata } from "@/lib/seo";
-
-export const generateMetadata = definePageMetadata({
-  title: "Balance",
-  description: "Organizer balance and payout requests.",
-});
+import { fetchBalance, fetchPayouts } from "@/lib/api/loaders";
+import { listResults } from "@/lib/api/ticketing";
+import { formatEtb } from "@/lib/catalog";
 
 export default function OrganizerBalancePage() {
+  const balanceQuery = useQuery({
+    queryKey: ["balance"],
+    queryFn: fetchBalance,
+  });
+  const payoutsQuery = useQuery({
+    queryKey: ["payouts", "organizer"],
+    queryFn: () => fetchPayouts({ limit: 100, offset: 0 }),
+  });
+  const payouts = listResults(payoutsQuery.data ?? []);
+
   return (
     <main className="mx-auto max-w-4xl px-4 py-12">
       <DeskHeader
@@ -20,30 +30,33 @@ export default function OrganizerBalancePage() {
       <div className="mt-8">
         <StatGrid
           items={[
-            { label: "Gross revenue", value: money(organizerStats.grossEtb) },
-            { label: "Platform fees", value: money(organizerStats.feesEtb) },
-            { label: "Net payable", value: money(organizerStats.netEtb) },
-            { label: "Available", value: money(organizerStats.availableEtb) },
+            { label: "Ledger", value: formatEtb(balanceQuery.data?.ledger ?? "0.00") },
+            { label: "Available", value: formatEtb(balanceQuery.data?.available ?? "0.00") },
+            { label: "Payouts", value: String(payouts.length) },
+            {
+              label: "Pending",
+              value: String(payouts.filter((row) => row.status === "pending").length),
+            },
           ]}
         />
       </div>
       <div className="mt-8 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
         <DeskPanel title="Request payout">
-          <PayoutRequestForm />
+          <PayoutRequestForm available={balanceQuery.data?.available ?? "0.00"} />
         </DeskPanel>
         <DeskPanel title="Payout history">
           <DeskTable
             headers={["Amount", "Requested", "Status"]}
-            rows={organizerPayoutHistory.map((row) => [
-              money(row.amountEtb),
-              row.requestedAt,
+            rows={payouts.map((row) => [
+              formatEtb(row.amount),
+              row.created_at,
               <StatusPill
                 key={row.id}
                 label={row.status}
                 tone={
-                  row.status === "Approved"
+                  row.status === "approved"
                     ? "good"
-                    : row.status === "Rejected"
+                    : row.status === "rejected"
                       ? "bad"
                       : "warn"
                 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { SampleRegisterForm } from "@/components/desk/sample-forms";
+import { RegisterForm } from "@/components/auth/register-form";
 import { definePageMetadata } from "@/lib/seo";
 
 export const generateMetadata = definePageMetadata({ title: "Create account" });
@@ -15,7 +15,7 @@ export default function RegisterPage() {
           Register as an attendee. Organizers use a separate approval form.
         </p>
       </div>
-      <SampleRegisterForm />
+      <RegisterForm />
       <div className="flex justify-between text-sm text-white/70">
         <Link href="/login">Already have an account</Link>
         <Link href="/organizer/register">Host an event</Link>

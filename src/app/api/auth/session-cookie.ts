@@ -5,13 +5,9 @@ import { env } from "@/env/server";
 import {
   ACCESS_COOKIE,
   ACCESS_EXPIRES_COOKIE,
-  ACCESS_TTL_SECONDS,
   REFRESH_COOKIE,
-  REFRESH_TTL_SECONDS,
-  createToken,
-  readToken,
+  readTokenExpiry,
 } from "@/lib/auth/session";
-import type { Session, SessionUser } from "@/lib/auth/types";
 
 function cookieBase(maxAge: number) {
   return {
@@ -23,15 +19,14 @@ function cookieBase(maxAge: number) {
   };
 }
 
-export async function readAccessSession(): Promise<Session | null> {
+export async function readAccessToken(): Promise<string | null> {
   const cookieStore = await cookies();
-  const user = readToken(cookieStore.get(ACCESS_COOKIE)?.value, "access");
-  return user ? { user } : null;
+  return cookieStore.get(ACCESS_COOKIE)?.value ?? null;
 }
 
-export async function readRefreshUser(): Promise<SessionUser | null> {
+export async function readRefreshToken(): Promise<string | null> {
   const cookieStore = await cookies();
-  return readToken(cookieStore.get(REFRESH_COOKIE)?.value, "refresh");
+  return cookieStore.get(REFRESH_COOKIE)?.value ?? null;
 }
 
 export function clearAuthCookies(response: NextResponse) {
@@ -41,26 +36,34 @@ export function clearAuthCookies(response: NextResponse) {
   return response;
 }
 
-export function setAccessCookie(response: NextResponse, user: SessionUser) {
-  const expiresAt = Math.floor(Date.now() / 1000) + ACCESS_TTL_SECONDS;
-  response.cookies.set(
-    ACCESS_COOKIE,
-    createToken(user, "access", ACCESS_TTL_SECONDS),
-    cookieBase(ACCESS_TTL_SECONDS)
-  );
+export function setAccessCookie(response: NextResponse, accessToken: string) {
+  const expiresAt = readTokenExpiry(accessToken);
+  if (!expiresAt) {
+    return clearAuthCookies(response);
+  }
+
+  const maxAge = Math.max(expiresAt - Math.floor(Date.now() / 1000), 0);
+  response.cookies.set(ACCESS_COOKIE, accessToken, cookieBase(maxAge));
   response.cookies.set(ACCESS_EXPIRES_COOKIE, String(expiresAt), {
-    ...cookieBase(ACCESS_TTL_SECONDS),
+    ...cookieBase(maxAge),
     httpOnly: false,
   });
   return response;
 }
 
-export function sessionResponse(session: Session) {
-  const response = setAccessCookie(NextResponse.json(session), session.user);
-  response.cookies.set(
-    REFRESH_COOKIE,
-    createToken(session.user, "refresh", REFRESH_TTL_SECONDS),
-    cookieBase(REFRESH_TTL_SECONDS)
-  );
+export function setRefreshCookie(response: NextResponse, refreshToken: string) {
+  const expiresAt = readTokenExpiry(refreshToken);
+  if (!expiresAt) {
+    return clearAuthCookies(response);
+  }
+
+  const maxAge = Math.max(expiresAt - Math.floor(Date.now() / 1000), 0);
+  response.cookies.set(REFRESH_COOKIE, refreshToken, cookieBase(maxAge));
+  return response;
+}
+
+export function authResponse(response: NextResponse, tokens: { access: string; refresh: string }) {
+  setAccessCookie(response, tokens.access);
+  setRefreshCookie(response, tokens.refresh);
   return response;
 }

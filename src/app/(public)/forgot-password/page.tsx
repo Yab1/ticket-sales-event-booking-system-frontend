@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { SampleForgotForm } from "@/components/desk/sample-forms";
+import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
 import { definePageMetadata } from "@/lib/seo";
 
 export const generateMetadata = definePageMetadata({
@@ -13,9 +13,11 @@ export default function ForgotPasswordPage() {
       <div>
         <p className="text-xs tracking-[0.2em] text-white/50 uppercase">Account</p>
         <h1 className="mt-3 text-3xl font-medium">Forgot password</h1>
-        <p className="mt-3 text-sm text-white/70">Sample reset flow. No email is sent yet.</p>
+        <p className="mt-3 text-sm text-white/70">
+          Request reset instructions if the backend exposes that flow.
+        </p>
       </div>
-      <SampleForgotForm />
+      <ForgotPasswordForm />
       <Link className="text-sm text-white/70" href="/login">
         Back to sign in
       </Link>
