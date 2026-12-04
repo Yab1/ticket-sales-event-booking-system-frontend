@@ -1,22 +1,25 @@
 import Link from "next/link";
 
-import { RegisterForm } from "@/components/auth/register-form";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { SampleRegisterForm } from "@/components/desk/sample-forms";
 import { definePageMetadata } from "@/lib/seo";
 
 export const generateMetadata = definePageMetadata({ title: "Create account" });
 
 export default function RegisterPage() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Create account</h1>
-        <ThemeToggle />
+    <main className="mx-auto flex max-w-sm flex-col gap-6 px-6 py-16">
+      <div>
+        <p className="text-xs tracking-[0.2em] text-white/50 uppercase">Attendee</p>
+        <h1 className="mt-3 text-3xl font-medium">Create account</h1>
+        <p className="mt-3 text-sm text-white/70">
+          Register as an attendee. Organizers use a separate approval form.
+        </p>
       </div>
-      <RegisterForm />
-      <Link className="text-sm" href="/login">
-        Already have an account
-      </Link>
+      <SampleRegisterForm />
+      <div className="flex justify-between text-sm text-white/70">
+        <Link href="/login">Already have an account</Link>
+        <Link href="/organizer/register">Host an event</Link>
+      </div>
     </main>
   );
 }

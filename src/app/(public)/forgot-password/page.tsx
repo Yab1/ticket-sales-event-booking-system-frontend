@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
+import { SampleForgotForm } from "@/components/desk/sample-forms";
 import { definePageMetadata } from "@/lib/seo";
 
 export const generateMetadata = definePageMetadata({
@@ -9,10 +9,14 @@ export const generateMetadata = definePageMetadata({
 
 export default function ForgotPasswordPage() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-6">
-      <h1 className="text-2xl font-semibold">Forgot password</h1>
-      <ForgotPasswordForm />
-      <Link className="text-sm" href="/login">
+    <main className="mx-auto flex max-w-sm flex-col gap-6 px-6 py-16">
+      <div>
+        <p className="text-xs tracking-[0.2em] text-white/50 uppercase">Account</p>
+        <h1 className="mt-3 text-3xl font-medium">Forgot password</h1>
+        <p className="mt-3 text-sm text-white/70">Sample reset flow. No email is sent yet.</p>
+      </div>
+      <SampleForgotForm />
+      <Link className="text-sm text-white/70" href="/login">
         Back to sign in
       </Link>
     </main>
