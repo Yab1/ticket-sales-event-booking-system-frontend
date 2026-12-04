@@ -1,0 +1,60 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+import { EventCard } from "@/components/site/event-card";
+import { categories, type CatalogEvent } from "@/lib/catalog";
+
+export function EventCatalog({ events }: { events: CatalogEvent[] }) {
+  const [category, setCategory] = useState<string>("All");
+  const [query, setQuery] = useState("");
+
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return events.filter((event) => {
+      const matchesCategory = category === "All" || event.category === category;
+      const matchesQuery =
+        needle.length === 0 ||
+        event.title.toLowerCase().includes(needle) ||
+        event.city.toLowerCase().includes(needle);
+      return matchesCategory && matchesQuery;
+    });
+  }, [category, events, query]);
+
+  return (
+    <section id="all" className="mx-auto max-w-6xl px-4 py-12">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <h2 className="text-2xl font-medium">All events</h2>
+        <input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search events"
+          className="h-10 w-full rounded-full border border-white/15 bg-white/5 px-4 text-sm outline-none placeholder:text-white/40 sm:max-w-xs"
+        />
+      </div>
+      <div className="mt-5 flex gap-2 overflow-x-auto pb-2">
+        {["All", ...categories].map((item) => (
+          <button
+            key={item}
+            type="button"
+            onClick={() => setCategory(item)}
+            className={`h-8 shrink-0 rounded-full px-3 text-sm ${
+              category === item ? "bg-white text-black" : "border border-white/15 text-white/80"
+            }`}
+          >
+            {item}
+          </button>
+        ))}
+      </div>
+      {visible.length === 0 ? (
+        <p className="mt-10 text-sm text-white/60">No events match that search.</p>
+      ) : (
+        <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          {visible.map((event) => (
+            <EventCard key={event.slug} event={event} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
