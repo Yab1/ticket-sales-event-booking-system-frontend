@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -22,6 +22,7 @@ type FormValues = z.infer<typeof schema>;
 
 export function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { email: "", password: "" },
@@ -30,7 +31,8 @@ export function LoginForm() {
   async function onSubmit(values: FormValues) {
     try {
       await api(endpoints.login, { method: "POST", body: values });
-      router.push("/dashboard");
+      const next = searchParams.get("next");
+      router.push(next && next.startsWith("/") ? next : "/dashboard");
       router.refresh();
     } catch (error) {
       toast.error(error instanceof ApiError ? error.message : "Login failed");
