@@ -91,9 +91,9 @@ export function CheckoutModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] w-[calc(100vw-2rem)] max-w-sm overflow-y-auto rounded-[1.25rem] border border-white/10 bg-[#1A1D24] p-0 text-white shadow-[0_24px_60px_-20px_rgba(0,0,0,0.75)]">
+      <DialogContent className="max-h-[92vh] w-[calc(100vw-2rem)] max-w-lg overflow-y-auto rounded-[1.25rem] border border-white/10 bg-[#1A1D24] p-0 text-white shadow-[0_24px_60px_-20px_rgba(0,0,0,0.75)]">
         <div className="relative overflow-hidden rounded-t-[1.25rem]">
-          <div className="relative aspect-[16/9] bg-black/40">
+          <div className="relative aspect-[2.2/1] bg-black/40">
             {cover ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={cover} alt={event.title} className="absolute inset-0 h-full w-full object-cover" />
@@ -106,7 +106,7 @@ export function CheckoutModal({
           </DialogClose>
         </div>
 
-        <div className="space-y-5 px-5 pt-4 pb-5">
+        <div className="space-y-4 px-6 pt-4 pb-6">
           <div>
             <DialogTitle className="text-xl font-bold text-white">Booking summary</DialogTitle>
             <p className="mt-1 text-sm text-white/55">Confirm your tickets, then complete payment.</p>

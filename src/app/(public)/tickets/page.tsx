@@ -139,15 +139,10 @@ export default function TicketsPage() {
                     <TicketStatus status={ticket.status} />
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-                    <div>
-                      <p className="text-[11px] tracking-[0.16em] text-white/40 uppercase">
-                        Entry code
-                      </p>
-                      <p className="mt-1 font-mono text-sm tracking-wide text-white/75">
-                        {ticket.qr_token.slice(0, 18)}…
-                      </p>
-                    </div>
+                  <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-4">
+                    <p className="text-sm text-white/55">
+                      {event?.venue ?? "Open pass for entry"}
+                    </p>
                     <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-black transition group-hover:bg-amber-300">
                       Open pass
                       <ArrowUpRight className="h-3.5 w-3.5" />
