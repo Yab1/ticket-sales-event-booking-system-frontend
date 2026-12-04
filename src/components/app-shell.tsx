@@ -7,7 +7,6 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { Can } from "@/components/can";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { useThemeSelection } from "@/components/theme/theme-context";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -64,7 +63,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             Menu
           </Button>
           <div className="flex items-center gap-2">
-            <ThemeToggle />
             {isLoading ? (
               <Skeleton className="h-9 w-24" />
             ) : (

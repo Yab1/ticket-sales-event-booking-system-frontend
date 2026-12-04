@@ -8,7 +8,6 @@ import { Toaster } from "sonner";
 
 import { ConnectionStatus } from "@/components/connection-status";
 import { ThemeState } from "@/components/theme/theme-context";
-import { ThemeCustomizer } from "@/components/theme/theme-customizer";
 import type { ThemeSelection } from "@/config/theme";
 import { createQueryClient } from "@/lib/query-client";
 import { getThemeConfig } from "@/lib/theme/config";
@@ -34,7 +33,6 @@ export function Providers({
         <QueryClientProvider client={queryClient}>
           <ConnectionStatus />
           <div className="theme-frame min-h-screen">{children}</div>
-          <ThemeCustomizer />
           <Toaster richColors closeButton />
         </QueryClientProvider>
       </ThemeState>
