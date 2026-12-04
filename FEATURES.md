@@ -1,6 +1,6 @@
 # Features
 
-What this template includes. Setup and commands stay in [README.md](README.md). Deploy steps stay in [deploy/README.md](deploy/README.md).
+What this app includes. Setup and commands stay in [README.md](README.md). Deploy steps stay in [deploy/README.md](deploy/README.md).
 
 ## App shell
 

@@ -25,8 +25,8 @@ Proxy publishes `APP_PORT` (default 3000) to the active slot.
 
 ## Jenkins
 
-Point the job at `deploy/Jenkinsfile`. Create credential `nextjs-template-git` for `https://github.com/Yab1/nextjs-template.git`.
+Point the job at `deploy/Jenkinsfile`. Create credential `ticket-sales-event-booking-system-frontend-git` for `https://github.com/Yab1/ticket-sales-event-booking-system-frontend.git`.
 
-On the Jenkins host, put runtime env at `/var/lib/jenkins/api/nextjs-template/nextjs_template.env` (same keys as `deploy/.env.example`). The job copies that file to `deploy/.env`.
+On the Jenkins host, put runtime env at `/var/lib/jenkins/api/ticket-sales-event-booking-system-frontend/ticket_sales_event_booking_system_frontend.env` (same keys as `deploy/.env.example`). The job copies that file to `deploy/.env`.
 
-After a healthy switch, `deploy.sh` deletes `nextjs_template:<git sha>` tags that neither slot still uses. It keeps `:latest`, the commit just built, and the stopped slot's image. It does not run `docker image prune` or `docker builder prune`. Other jobs share the daemon, and the BuildKit cache is what makes the next build fast.
+After a healthy switch, `deploy.sh` deletes `ticket_sales_event_booking_system_frontend:<git sha>` tags that neither slot still uses. It keeps `:latest`, the commit just built, and the stopped slot's image. It does not run `docker image prune` or `docker builder prune`. Other jobs share the daemon, and the BuildKit cache is what makes the next build fast.

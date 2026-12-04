@@ -51,23 +51,23 @@ check_nginx_template() {
 infer_active_slot_into() {
     local _outvar="$1"
     local blue_up=false green_up=false
-    docker ps --format '{{.Names}}' | grep -Fxq 'nextjs_template_web_blue' && blue_up=true
-    docker ps --format '{{.Names}}' | grep -Fxq 'nextjs_template_web_green' && green_up=true
+    docker ps --format '{{.Names}}' | grep -Fxq 'ticket_sales_event_booking_system_frontend_web_blue' && blue_up=true
+    docker ps --format '{{.Names}}' | grep -Fxq 'ticket_sales_event_booking_system_frontend_web_green' && green_up=true
 
     if $blue_up && $green_up; then
         local upstream=""
-        if docker ps --format '{{.Names}}' | grep -Fxq 'nextjs_template_web_proxy'; then
-            upstream=$(docker exec nextjs_template_web_proxy sh -c \
-                "grep -oE 'nextjs_template_web_(blue|green)' /etc/nginx/conf.d/default.conf 2>/dev/null | head -1" \
+        if docker ps --format '{{.Names}}' | grep -Fxq 'ticket_sales_event_booking_system_frontend_web_proxy'; then
+            upstream=$(docker exec ticket_sales_event_booking_system_frontend_web_proxy sh -c \
+                "grep -oE 'ticket_sales_event_booking_system_frontend_web_(blue|green)' /etc/nginx/conf.d/default.conf 2>/dev/null | head -1" \
                 || true)
         fi
         case "$upstream" in
-            nextjs_template_web_blue)
+            ticket_sales_event_booking_system_frontend_web_blue)
                 log_info "Both slots running; active=blue (from proxy)."
                 printf -v "$_outvar" '%s' 'blue'
                 return 0
                 ;;
-            nextjs_template_web_green)
+            ticket_sales_event_booking_system_frontend_web_green)
                 log_info "Both slots running; active=green (from proxy)."
                 printf -v "$_outvar" '%s' 'green'
                 return 0
@@ -96,11 +96,11 @@ write_nginx_upstream() {
 }
 
 recreate_proxy() {
-    log_info "Recreating nextjs_template_web_proxy..."
-    docker_compose -f "$COMPOSE_FILE" "${compose_env_args[@]}" up -d --no-deps --force-recreate nextjs_template_web_proxy
+    log_info "Recreating ticket_sales_event_booking_system_frontend_web_proxy..."
+    docker_compose -f "$COMPOSE_FILE" "${compose_env_args[@]}" up -d --no-deps --force-recreate ticket_sales_event_booking_system_frontend_web_proxy
 }
 
-# After a healthy deploy, drop nextjs_template:<gitsha> tags that no web
+# After a healthy deploy, drop ticket_sales_event_booking_system_frontend:<gitsha> tags that no web
 # container still uses. Keeps :latest, the commit just built, and the image
 # on the running slot and the stopped slot.
 # Does not run `docker image prune` or `docker builder prune`. Those are
@@ -114,8 +114,8 @@ prune_old_release_tags() {
     local -A keep_ids=()
     local id name tag img_id
     local -a containers=(
-        nextjs_template_web_blue
-        nextjs_template_web_green
+        ticket_sales_event_booking_system_frontend_web_blue
+        ticket_sales_event_booking_system_frontend_web_green
     )
 
     id=$(docker image inspect -f '{{.Id}}' "${repo}:latest" 2>/dev/null || true)
@@ -180,7 +180,7 @@ docker_container_restart_count() {
 
 wait_healthy() {
     local slot="$1"
-    local svc="nextjs_template_web_${slot}"
+    local svc="ticket_sales_event_booking_system_frontend_web_${slot}"
     local max_wait="${HEALTH_WAIT_SECONDS:-120}"
     local elapsed=0
 
@@ -222,7 +222,7 @@ deploy() {
     export DOCKER_BUILDKIT=1
     export COMPOSE_DOCKER_CLI_BUILD=1
     export DOCKER_BUILD_CONTEXT="$PROJECT_DIR"
-    export IMAGE_NAME="${IMAGE_NAME:-nextjs_template:latest}"
+    export IMAGE_NAME="${IMAGE_NAME:-ticket_sales_event_booking_system_frontend:latest}"
 
     compose_env_args=()
     [[ -f "$APP_ENV_FILE" ]] && compose_env_args+=(--env-file "$APP_ENV_FILE")
@@ -230,7 +230,7 @@ deploy() {
     CURRENT_COMMIT=$(git rev-parse HEAD 2>/dev/null || echo "unknown")
 
     log_info "Building Docker images..."
-    docker_compose -f "$COMPOSE_FILE" "${compose_env_args[@]}" build nextjs_template_web_blue
+    docker_compose -f "$COMPOSE_FILE" "${compose_env_args[@]}" build ticket_sales_event_booking_system_frontend_web_blue
 
     if [ "$CURRENT_COMMIT" != "unknown" ]; then
         docker tag "$IMAGE_NAME" "${IMAGE_NAME%:latest}:${CURRENT_COMMIT}" 2>/dev/null || true
@@ -241,9 +241,9 @@ deploy() {
 
     if [[ -z "$active_slot" ]]; then
         log_info "Cold start: active slot=blue"
-        write_nginx_upstream "nextjs_template_web_blue"
-        log_info "Starting nextjs_template_web_blue..."
-        docker_compose -f "$COMPOSE_FILE" "${compose_env_args[@]}" up -d nextjs_template_web_blue
+        write_nginx_upstream "ticket_sales_event_booking_system_frontend_web_blue"
+        log_info "Starting ticket_sales_event_booking_system_frontend_web_blue..."
+        docker_compose -f "$COMPOSE_FILE" "${compose_env_args[@]}" up -d ticket_sales_event_booking_system_frontend_web_blue
         if ! wait_healthy blue; then
             exit 1
         fi
@@ -267,22 +267,22 @@ deploy() {
     fi
 
     log_info "Blue-green: bringing up inactive slot ${new_slot} (traffic still on ${old_slot})..."
-    docker_compose -f "$COMPOSE_FILE" "${compose_env_args[@]}" up -d "nextjs_template_web_${new_slot}"
+    docker_compose -f "$COMPOSE_FILE" "${compose_env_args[@]}" up -d "ticket_sales_event_booking_system_frontend_web_${new_slot}"
 
     if ! wait_healthy "$new_slot"; then
         exit 1
     fi
 
-    log_info "Switching proxy to nextjs_template_web_${new_slot}..."
-    write_nginx_upstream "nextjs_template_web_${new_slot}"
+    log_info "Switching proxy to ticket_sales_event_booking_system_frontend_web_${new_slot}..."
+    write_nginx_upstream "ticket_sales_event_booking_system_frontend_web_${new_slot}"
     recreate_proxy
     if ! wait_proxy_healthy; then
         log_error "Aborting before stopping ${old_slot}: fix nginx/proxy, then redeploy."
         exit 1
     fi
 
-    log_info "Stopping previous slot nextjs_template_web_${old_slot}..."
-    docker_compose -f "$COMPOSE_FILE" "${compose_env_args[@]}" stop "nextjs_template_web_${old_slot}" || true
+    log_info "Stopping previous slot ticket_sales_event_booking_system_frontend_web_${old_slot}..."
+    docker_compose -f "$COMPOSE_FILE" "${compose_env_args[@]}" stop "ticket_sales_event_booking_system_frontend_web_${old_slot}" || true
 
     echo "$new_slot" >"$ACTIVE_SLOT_FILE"
     prune_old_release_tags

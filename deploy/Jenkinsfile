@@ -20,8 +20,8 @@ pipeline {
                         timeout: 10
                     ]],
                     userRemoteConfigs: [[
-                        url: 'https://github.com/Yab1/nextjs-template.git',
-                        credentialsId: 'nextjs-template-git',
+                        url: 'https://github.com/Yab1/ticket-sales-event-booking-system-frontend.git',
+                        credentialsId: 'ticket-sales-event-booking-system-frontend-git',
                         refspec: '+refs/heads/main:refs/remotes/origin/main'
                     ]]
                 ])

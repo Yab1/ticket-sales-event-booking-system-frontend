@@ -1,6 +1,6 @@
-# Next.js template
+# Ticket sales and event booking
 
-Enterprise starting point for new Next.js apps. Next.js 16, React 19, TypeScript, Tailwind CSS 4.
+Next.js frontend for the ticket sales and event booking system. Next.js 16, React 19, TypeScript, Tailwind CSS 4, and shadcn/ui.
 
 Every feature is listed in [FEATURES.md](FEATURES.md).
 

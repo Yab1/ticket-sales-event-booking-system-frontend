@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 
-const siteName = "Next.js Template";
+const siteName = "Ticket Sales";
 
 export function createMetadata(input?: {
   title?: string;
   description?: string;
 }): Metadata {
   const title = input?.title ?? siteName;
-  const description = input?.description ?? "Next.js application template";
+  const description = input?.description ?? "Buy tickets and manage events.";
 
   return {
     title: input?.title ? `${title} · ${siteName}` : siteName,
