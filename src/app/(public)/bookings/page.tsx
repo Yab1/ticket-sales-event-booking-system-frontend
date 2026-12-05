@@ -6,7 +6,7 @@ import { ArrowUpRight, Ticket } from "lucide-react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 
 import { fetchBookings, fetchEvent, fetchTicketTypes } from "@/lib/api/loaders";
-import { type Booking, listResults } from "@/lib/api/ticketing";
+import { type Booking, bookingPath, listResults } from "@/lib/api/ticketing";
 import { formatDateOnly, formatEtb, mediaUrl } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
@@ -122,7 +122,7 @@ export default function BookingsPage() {
             return (
               <Link
                 key={booking.id}
-                href={`/bookings/${booking.id}`}
+                href={bookingPath(booking)}
                 className="group grid overflow-hidden rounded-[1.5rem] border border-white/10 bg-[#1A1D24] transition hover:border-amber-300/35 hover:bg-[#1f232c] md:grid-cols-[11rem_1fr]"
               >
                 <div className="relative min-h-36 overflow-hidden bg-black/30 md:min-h-full">

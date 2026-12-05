@@ -86,13 +86,13 @@ export default function EventPage({ params }: { params: Promise<{ slug: string }
             <img
               src={cover}
               alt={`${event.title} - Event banner`}
-              className="absolute inset-0 h-full w-full object-cover"
+              className="absolute inset-0 h-full w-full object-cover object-top"
             />
           ) : (
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,#f59e0b33,#111827_70%)]" />
           )}
 
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/45 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#0A0A0A]/35 to-[#0A0A0A]" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#0A0A0A] to-transparent md:h-40" />
 
           <div className="absolute top-4 right-4 z-10 flex items-center gap-2 md:top-8 md:right-10">

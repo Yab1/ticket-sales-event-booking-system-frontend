@@ -6,7 +6,7 @@ import { ArrowUpRight, CalendarDays, Receipt } from "lucide-react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 
 import { fetchEvent, fetchTickets } from "@/lib/api/loaders";
-import { listResults } from "@/lib/api/ticketing";
+import { listResults, ticketPath } from "@/lib/api/ticketing";
 import { formatDateOnly, formatDateTime, formatTimeOnly, mediaUrl } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
@@ -99,7 +99,7 @@ export default function TicketsPage() {
             return (
               <Link
                 key={ticket.id}
-                href={`/tickets/${ticket.id}`}
+                href={ticketPath(ticket)}
                 className="group grid overflow-hidden rounded-[1.5rem] border border-white/10 bg-[#1A1D24] transition hover:border-amber-300/35 hover:bg-[#1f232c] md:grid-cols-[11rem_1fr]"
               >
                 <div className="relative min-h-36 overflow-hidden bg-black/30 md:min-h-full">

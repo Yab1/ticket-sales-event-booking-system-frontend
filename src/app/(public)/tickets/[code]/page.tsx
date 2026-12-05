@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { use } from "react";
+import { useRouter } from "next/navigation";
+import { use, useEffect } from "react";
 import { ArrowLeft, CalendarDays, MapPin, Receipt } from "lucide-react";
 
 import { useQuery } from "@tanstack/react-query";
 
-import { fetchEvent, fetchTickets } from "@/lib/api/loaders";
-import { listResults } from "@/lib/api/ticketing";
+import { TicketQr } from "@/components/tickets/ticket-qr";
+import { fetchBooking, fetchEvent, fetchTickets } from "@/lib/api/loaders";
+import { bookingPath, listResults, ticketPath } from "@/lib/api/ticketing";
 import {
   eventPath,
   formatDateOnly,
@@ -25,18 +27,34 @@ function ticketTone(status: string) {
 
 export default function TicketDetailPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = use(params);
+  const router = useRouter();
   const ticketsQuery = useQuery({
     queryKey: ["tickets"],
     queryFn: () => fetchTickets({ limit: 100, offset: 0 }),
   });
   const ticket = listResults(ticketsQuery.data ?? []).find(
-    (item) => item.id === code || item.reference_id === code
+    (item) =>
+      item.id === code || item.reference_id.toLowerCase() === code.toLowerCase()
   );
+
+  useEffect(() => {
+    if (!ticket) {
+      return;
+    }
+    if (code !== ticket.reference_id) {
+      router.replace(ticketPath(ticket));
+    }
+  }, [code, router, ticket]);
 
   const eventQuery = useQuery({
     queryKey: ["event", ticket?.event_id],
     queryFn: () => fetchEvent(ticket!.event_id),
     enabled: Boolean(ticket?.event_id),
+  });
+  const bookingQuery = useQuery({
+    queryKey: ["booking", ticket?.booking_id],
+    queryFn: () => fetchBooking(ticket!.booking_id),
+    enabled: Boolean(ticket?.booking_id),
   });
 
   if (ticketsQuery.isLoading || !ticket) {
@@ -114,28 +132,7 @@ export default function TicketDetailPage({ params }: { params: Promise<{ code: s
             </div>
           ) : null}
 
-          <div className="rounded-[1.25rem] bg-white p-5 text-black">
-            <div className="mx-auto grid w-fit grid-cols-8 gap-1">
-              {Array.from({ length: 64 }, (_, index) => (
-                <span
-                  key={index}
-                  className={`aspect-square h-3 w-3 ${
-                    index % 3 === 0 ||
-                    index % 7 === 0 ||
-                    ticket.qr_token.length % (index + 1) === 0
-                      ? "bg-black"
-                      : "bg-white"
-                  }`}
-                />
-              ))}
-            </div>
-            <p className="mt-4 text-center text-[10px] font-bold tracking-[0.22em] text-black/55 uppercase">
-              Scan for entry
-            </p>
-            <p className="mt-2 break-all text-center font-mono text-xs tracking-wide text-black/80">
-              {ticket.qr_token}
-            </p>
-          </div>
+          <TicketQr value={ticket.qr_token} />
 
           <p className="text-sm text-white/60">
             {ticket.status === "valid"
@@ -147,7 +144,11 @@ export default function TicketDetailPage({ params }: { params: Promise<{ code: s
 
           <div className="flex flex-wrap gap-3">
             <Link
-              href={`/bookings/${ticket.booking_id}`}
+              href={
+                bookingQuery.data
+                  ? bookingPath(bookingQuery.data)
+                  : `/bookings/${ticket.booking_id}`
+              }
               className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-black transition hover:bg-amber-300"
             >
               <Receipt className="h-4 w-4" />

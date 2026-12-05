@@ -50,6 +50,14 @@ export type Ticket = {
   issued_at: string;
 };
 
+export function ticketPath(ticket: Pick<Ticket, "reference_id">) {
+  return `/tickets/${ticket.reference_id}`;
+}
+
+export function bookingPath(booking: Pick<Booking, "reference_id">) {
+  return `/bookings/${booking.reference_id}`;
+}
+
 export type CheckIn = {
   id: string;
   ticket_id: string;
