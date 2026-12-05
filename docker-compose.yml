@@ -1,0 +1,17 @@
+# Local / reviewer frontend. Start the backend API on :8000 first, then:
+#   cp .env.example .env
+#   docker compose up --build
+#
+# API_URL must reach the host machine's backend from inside the container.
+
+services:
+  web:
+    build: .
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      API_URL: ${API_URL:-http://host.docker.internal:8000}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
