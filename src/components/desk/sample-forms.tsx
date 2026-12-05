@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { StatusPill } from "@/components/desk/desk-ui";
+import { DeskTable, StatusPill } from "@/components/desk/desk-ui";
 import { api, ApiError } from "@/lib/api/client";
 import {
   fetchEvents,
@@ -23,7 +23,14 @@ import {
   type PayoutRequest,
 } from "@/lib/api/ticketing";
 import { endpoints } from "@/lib/api/endpoints";
-import { formatEtb } from "@/lib/catalog";
+import {
+  type ApiEvent,
+  type ApiTicketType,
+  formatDateTime,
+  formatEtb,
+  organizerEventPath,
+  remainingTickets,
+} from "@/lib/catalog";
 
 const organizerCategories = [
   { label: "Concert", value: "concert" },
@@ -97,17 +104,26 @@ export function CreateEventForm() {
         const form = new FormData(event.currentTarget);
         setLoading(true);
         try {
-          const created = await api<{ id: string }>(endpoints.ticketing.eventCreate, {
-            method: "POST",
-            body: {
-              title: String(form.get("title") ?? ""),
-              description: String(form.get("description") ?? ""),
-              category: String(form.get("category") ?? "concert"),
-              venue: String(form.get("venue") ?? ""),
-              starts_at: toDateTime(String(form.get("start") ?? ""), String(form.get("start_time") ?? "19:00")),
-              ends_at: toDateTime(String(form.get("end") ?? ""), String(form.get("end_time") ?? "22:00")),
-            },
-          });
+          const created = await api<{ id: string; reference_id: string }>(
+            endpoints.ticketing.eventCreate,
+            {
+              method: "POST",
+              body: {
+                title: String(form.get("title") ?? ""),
+                description: String(form.get("description") ?? ""),
+                category: String(form.get("category") ?? "concert"),
+                venue: String(form.get("venue") ?? ""),
+                starts_at: toDateTime(
+                  String(form.get("start") ?? ""),
+                  String(form.get("start_time") ?? "19:00")
+                ),
+                ends_at: toDateTime(
+                  String(form.get("end") ?? ""),
+                  String(form.get("end_time") ?? "22:00")
+                ),
+              },
+            }
+          );
 
           await api(endpoints.ticketing.ticketTypeCreate, {
             method: "POST",
@@ -127,9 +143,10 @@ export function CreateEventForm() {
               max_per_purchase: Number(form.get("max") ?? 1),
             },
           });
-          setCreatedId(created.id);
+          setCreatedId(created.reference_id);
           await queryClient.invalidateQueries({ queryKey: ["events"] });
           toast.success("Event draft created");
+          router.push(organizerEventPath(created));
         } catch (error) {
           toast.error(error instanceof ApiError ? error.message : "Event creation failed");
         } finally {
@@ -189,86 +206,577 @@ export function CreateEventForm() {
       <Submit label={loading ? "Saving..." : "Save draft"} disabled={loading} />
       {createdId ? (
         <p className="text-sm text-white/70">
-          Draft created.{" "}
-          <button
-            type="button"
-            className="underline"
-            onClick={() => router.push(`/organizer/events/${createdId}`)}
-          >
-            Manage event
-          </button>
+          Draft saved as <span className="text-amber-300">{createdId}</span>.
         </p>
       ) : null}
     </form>
   );
 }
 
-export function ManageEventForm({
-  eventId,
-  title,
-  status,
-}: {
-  eventId: string;
-  title: string;
-  status: string;
-}) {
-  const [current, setCurrent] = useState(status);
-  const [note, setNote] = useState("");
-  const [loading, setLoading] = useState(false);
+export function EditEventForm({ event }: { event: ApiEvent }) {
   const queryClient = useQueryClient();
+  const [loading, setLoading] = useState(false);
+  const locked = event.status === "cancelled";
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-white/70">
-        Managing <span className="text-white">{title}</span>.
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {["Draft", "Published", "Cancelled"].map((value) => (
-          <button
-            key={value}
-            type="button"
-            disabled={loading}
-            onClick={async () => {
-              if (value === "Draft") {
-                setNote("The backend has publish and cancel actions, but not restore to draft.");
-                return;
-              }
+    <form
+      className="grid gap-4 sm:grid-cols-2"
+      onSubmit={async (formEvent) => {
+        formEvent.preventDefault();
+        if (locked) {
+          return;
+        }
+        const form = new FormData(formEvent.currentTarget);
+        setLoading(true);
+        try {
+          await api(endpoints.ticketing.eventUpdate(event.id), {
+            method: "PATCH",
+            body: {
+              title: String(form.get("title") ?? ""),
+              description: String(form.get("description") ?? ""),
+              category: String(form.get("category") ?? "concert"),
+              venue: String(form.get("venue") ?? ""),
+              starts_at: toDateTime(
+                String(form.get("start") ?? ""),
+                String(form.get("start_time") ?? "19:00")
+              ),
+              ends_at: toDateTime(
+                String(form.get("end") ?? ""),
+                String(form.get("end_time") ?? "22:00")
+              ),
+            },
+          });
+          await queryClient.invalidateQueries({ queryKey: ["events"] });
+          await queryClient.invalidateQueries({ queryKey: ["event", event.reference_id] });
+          await queryClient.invalidateQueries({ queryKey: ["event", event.id] });
+          toast.success("Event updated");
+        } catch (error) {
+          toast.error(error instanceof ApiError ? error.message : "Update failed");
+        } finally {
+          setLoading(false);
+        }
+      }}
+    >
+      <div className="sm:col-span-2">
+        <Field
+          label="Event name"
+          name="title"
+          defaultValue={event.title}
+          disabled={locked}
+        />
+      </div>
+      <label className="block text-sm">
+        <span className="text-white/55">Category</span>
+        <select
+          name="category"
+          disabled={locked}
+          defaultValue={event.category}
+          className="mt-2 h-11 w-full rounded-2xl border border-white/15 bg-black px-3 disabled:opacity-50"
+        >
+          {organizerCategories.map((category) => (
+            <option key={category.value} value={category.value}>
+              {category.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <Field label="Venue" name="venue" defaultValue={event.venue} disabled={locked} />
+      <Field
+        label="Start date"
+        name="start"
+        type="date"
+        defaultValue={toDateInput(event.starts_at)}
+        disabled={locked}
+      />
+      <Field
+        label="Start time"
+        name="start_time"
+        type="time"
+        defaultValue={toTimeInput(event.starts_at)}
+        disabled={locked}
+      />
+      <Field
+        label="End date"
+        name="end"
+        type="date"
+        defaultValue={toDateInput(event.ends_at)}
+        disabled={locked}
+      />
+      <Field
+        label="End time"
+        name="end_time"
+        type="time"
+        defaultValue={toTimeInput(event.ends_at)}
+        disabled={locked}
+      />
+      <label className="block text-sm sm:col-span-2">
+        <span className="text-white/55">Description</span>
+        <textarea
+          name="description"
+          rows={5}
+          disabled={locked}
+          defaultValue={event.description}
+          className="mt-2 w-full rounded-2xl border border-white/15 bg-black px-3 py-3 outline-none transition focus:border-amber-300/50 disabled:opacity-50"
+        />
+      </label>
+      {!locked ? (
+        <div className="sm:col-span-2">
+          <Submit label={loading ? "Saving..." : "Save changes"} disabled={loading} />
+        </div>
+      ) : (
+        <p className="text-sm text-white/55 sm:col-span-2">
+          Cancelled events cannot be edited.
+        </p>
+      )}
+    </form>
+  );
+}
 
-              setLoading(true);
-              try {
-                const path =
-                  value === "Published"
-                    ? endpoints.ticketing.eventPublish(eventId)
-                    : endpoints.ticketing.eventCancel(eventId);
-                const updated = await api<{ status: string }>(path, { method: "POST" });
-                setCurrent(updated.status);
-                setNote(`Event status updated to ${updated.status}.`);
-                await queryClient.invalidateQueries({ queryKey: ["events"] });
-                await queryClient.invalidateQueries({ queryKey: ["event", eventId] });
-                toast.success(`Event ${value.toLowerCase()}`);
-              } catch (error) {
-                toast.error(error instanceof ApiError ? error.message : "Status update failed");
-              } finally {
-                setLoading(false);
-              }
-            }}
-            className={`h-9 rounded-full px-4 text-sm ${
-              current === value
-                ? "bg-white text-black"
-                : "border border-white/20 text-white/80"
+export function TicketTypesEditor({
+  event,
+  tickets,
+}: {
+  event: ApiEvent;
+  tickets: ApiTicketType[];
+}) {
+  const queryClient = useQueryClient();
+  const [selectedId, setSelectedId] = useState<string | "new" | null>(
+    tickets[0]?.id ?? (event.status === "cancelled" ? null : "new")
+  );
+  const [saving, setSaving] = useState(false);
+  const locked = event.status === "cancelled";
+  const selected = tickets.find((ticket) => ticket.id === selectedId) ?? null;
+
+  useEffect(() => {
+    if (selectedId === "new") {
+      return;
+    }
+    if (selectedId && tickets.some((ticket) => ticket.id === selectedId)) {
+      return;
+    }
+    setSelectedId(tickets[0]?.id ?? (locked ? null : "new"));
+  }, [locked, selectedId, tickets]);
+
+  async function refreshTickets() {
+    await queryClient.invalidateQueries({ queryKey: ["ticket-types", event.id] });
+  }
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+      <div className="space-y-2">
+        {tickets.length === 0 ? (
+          <p className="rounded-[1.1rem] border border-dashed border-white/15 px-4 py-8 text-center text-sm text-white/55">
+            No ticket types yet.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {tickets.map((ticket) => {
+              const active = selectedId === ticket.id;
+              return (
+                <li key={ticket.id}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId(ticket.id)}
+                    className={`flex w-full items-center justify-between gap-3 rounded-[1.1rem] border px-4 py-3 text-left transition ${
+                      active
+                        ? "border-amber-300/50 bg-amber-300/10"
+                        : "border-white/10 bg-black/20 hover:border-white/25"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{ticket.name}</p>
+                      <p className="mt-1 text-xs text-white/45">
+                        {remainingTickets(ticket)} left · {ticket.quantity_sold} sold
+                      </p>
+                    </div>
+                    <p className="shrink-0 text-sm font-semibold text-amber-300">
+                      {formatEtb(ticket.price)}
+                    </p>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {!locked ? (
+          <button
+            type="button"
+            onClick={() => setSelectedId("new")}
+            className={`flex h-11 w-full items-center justify-center rounded-full border text-sm font-semibold leading-none transition ${
+              selectedId === "new"
+                ? "border-amber-300 bg-amber-300 text-black"
+                : "border-white/15 text-white/80 hover:border-amber-300/50 hover:bg-amber-300 hover:text-black"
             }`}
           >
-            {value}
+            Add ticket type
           </button>
-        ))}
+        ) : null}
       </div>
-      {note ? <p className="text-sm text-white/70">{note}</p> : null}
+
+      <div className="rounded-[1.25rem] border border-white/10 bg-black/20 p-4">
+        {selectedId === "new" && !locked ? (
+          <form
+            key="new-ticket"
+            className="grid gap-3 sm:grid-cols-2"
+            onSubmit={async (formEvent) => {
+              formEvent.preventDefault();
+              const form = new FormData(formEvent.currentTarget);
+              setSaving(true);
+              try {
+                const created = await api<{ id: string }>(endpoints.ticketing.ticketTypeCreate, {
+                  method: "POST",
+                  body: {
+                    event_id: event.id,
+                    name: String(form.get("name") ?? ""),
+                    price: String(form.get("price") ?? ""),
+                    total_quantity: Number(form.get("quantity") ?? 0),
+                    max_per_purchase: Number(form.get("max") ?? 1),
+                    sale_starts_at: toDateTime(
+                      String(form.get("sale_start") ?? ""),
+                      String(form.get("sale_start_time") ?? "08:00")
+                    ),
+                    sale_ends_at: toDateTime(
+                      String(form.get("sale_end") ?? ""),
+                      String(form.get("sale_end_time") ?? "18:00")
+                    ),
+                  },
+                });
+                await refreshTickets();
+                setSelectedId(created.id);
+                toast.success("Ticket type added");
+              } catch (error) {
+                toast.error(
+                  error instanceof ApiError ? error.message : "Could not add ticket type"
+                );
+              } finally {
+                setSaving(false);
+              }
+            }}
+          >
+            <p className="text-sm font-medium sm:col-span-2">New ticket type</p>
+            <Field label="Name" name="name" placeholder="VIP" />
+            <Field label="Price (ETB)" name="price" type="number" placeholder="1500" />
+            <Field label="Total quantity" name="quantity" type="number" placeholder="50" />
+            <Field label="Max per purchase" name="max" type="number" defaultValue="4" />
+            <Field
+              label="Sale start date"
+              name="sale_start"
+              type="date"
+              defaultValue={toDateInput(event.starts_at)}
+            />
+            <Field
+              label="Sale start time"
+              name="sale_start_time"
+              type="time"
+              defaultValue="08:00"
+            />
+            <Field
+              label="Sale end date"
+              name="sale_end"
+              type="date"
+              defaultValue={toDateInput(event.ends_at)}
+            />
+            <Field
+              label="Sale end time"
+              name="sale_end_time"
+              type="time"
+              defaultValue="18:00"
+            />
+            <div className="sm:col-span-2">
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex h-11 w-full items-center justify-center rounded-full bg-amber-300 px-5 text-sm font-semibold leading-none text-black transition hover:bg-white disabled:opacity-40"
+              >
+                {saving ? "Adding..." : "Create ticket type"}
+              </button>
+            </div>
+          </form>
+        ) : selected ? (
+          <form
+            key={selected.id}
+            className="grid gap-3 sm:grid-cols-2"
+            onSubmit={async (formEvent) => {
+              formEvent.preventDefault();
+              if (locked) {
+                return;
+              }
+              const form = new FormData(formEvent.currentTarget);
+              setSaving(true);
+              try {
+                await api(endpoints.ticketing.ticketTypeUpdate(selected.id), {
+                  method: "PATCH",
+                  body: {
+                    name: String(form.get("name") ?? ""),
+                    price: String(form.get("price") ?? ""),
+                    total_quantity: Number(form.get("quantity") ?? 0),
+                    max_per_purchase: Number(form.get("max") ?? 1),
+                    sale_starts_at: toDateTime(
+                      String(form.get("sale_start") ?? ""),
+                      String(form.get("sale_start_time") ?? "08:00")
+                    ),
+                    sale_ends_at: toDateTime(
+                      String(form.get("sale_end") ?? ""),
+                      String(form.get("sale_end_time") ?? "18:00")
+                    ),
+                  },
+                });
+                await refreshTickets();
+                toast.success("Ticket type updated");
+              } catch (error) {
+                toast.error(
+                  error instanceof ApiError ? error.message : "Ticket update failed"
+                );
+              } finally {
+                setSaving(false);
+              }
+            }}
+          >
+            <div className="flex items-center justify-between gap-3 sm:col-span-2">
+              <p className="text-sm font-medium">Edit {selected.name}</p>
+              <p className="text-xs text-white/45">
+                {remainingTickets(selected)} left · {selected.quantity_sold} sold
+              </p>
+            </div>
+            <Field label="Name" name="name" defaultValue={selected.name} disabled={locked} />
+            <Field
+              label="Price (ETB)"
+              name="price"
+              type="number"
+              defaultValue={String(Number.parseFloat(selected.price))}
+              disabled={locked}
+            />
+            <Field
+              label="Total quantity"
+              name="quantity"
+              type="number"
+              defaultValue={String(selected.total_quantity)}
+              disabled={locked}
+            />
+            <Field
+              label="Max per purchase"
+              name="max"
+              type="number"
+              defaultValue={String(selected.max_per_purchase)}
+              disabled={locked}
+            />
+            <Field
+              label="Sale start date"
+              name="sale_start"
+              type="date"
+              defaultValue={toDateInput(selected.sale_starts_at)}
+              disabled={locked}
+            />
+            <Field
+              label="Sale start time"
+              name="sale_start_time"
+              type="time"
+              defaultValue={toTimeInput(selected.sale_starts_at)}
+              disabled={locked}
+            />
+            <Field
+              label="Sale end date"
+              name="sale_end"
+              type="date"
+              defaultValue={toDateInput(selected.sale_ends_at)}
+              disabled={locked}
+            />
+            <Field
+              label="Sale end time"
+              name="sale_end_time"
+              type="time"
+              defaultValue={toTimeInput(selected.sale_ends_at)}
+              disabled={locked}
+            />
+            {!locked ? (
+              <div className="sm:col-span-2">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex h-11 w-full items-center justify-center rounded-full bg-amber-300 px-5 text-sm font-semibold leading-none text-black transition hover:bg-white disabled:opacity-40"
+                >
+                  {saving ? "Saving..." : "Save ticket type"}
+                </button>
+              </div>
+            ) : (
+              <p className="text-sm text-white/55 sm:col-span-2">
+                Cancelled events cannot change ticket types.
+              </p>
+            )}
+          </form>
+        ) : (
+          <p className="py-10 text-center text-sm text-white/55">
+            Select a ticket type to edit.
+          </p>
+        )}
+      </div>
     </div>
   );
 }
 
-export function TeamAccountForm({ kind }: { kind: "POS" | "Scanner" }) {
-  const [sent, setSent] = useState(false);
+export function CoverImageForm({
+  event,
+  coverUrl,
+}: {
+  event: ApiEvent;
+  coverUrl: string | null;
+}) {
+  const queryClient = useQueryClient();
+  const [loading, setLoading] = useState(false);
+  const locked = event.status === "cancelled";
+
+  return (
+    <div className="space-y-4">
+      <div className="relative h-40 overflow-hidden rounded-[1.25rem] border border-white/10 bg-black/30 md:h-48">
+        {coverUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={coverUrl}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover object-top"
+          />
+        ) : (
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,#f59e0b33,#111827_70%)]" />
+        )}
+      </div>
+      {locked ? (
+        <p className="text-sm text-white/55">Cover cannot be changed on a cancelled event.</p>
+      ) : (
+        <form
+          className="flex flex-col gap-3 sm:flex-row sm:items-center"
+          onSubmit={async (formEvent) => {
+            formEvent.preventDefault();
+            const form = new FormData(formEvent.currentTarget);
+            const file = form.get("cover_image");
+            if (!(file instanceof File) || file.size === 0) {
+              toast.error("Choose an image first");
+              return;
+            }
+            const body = new FormData();
+            body.append("cover_image", file);
+            setLoading(true);
+            try {
+              await api(endpoints.ticketing.eventUpdate(event.id), {
+                method: "PATCH",
+                body,
+              });
+              await queryClient.invalidateQueries({ queryKey: ["event", event.reference_id] });
+              await queryClient.invalidateQueries({ queryKey: ["event", event.id] });
+              await queryClient.invalidateQueries({ queryKey: ["events"] });
+              toast.success("Cover image updated");
+              formEvent.currentTarget.reset();
+            } catch (error) {
+              toast.error(error instanceof ApiError ? error.message : "Cover update failed");
+            } finally {
+              setLoading(false);
+            }
+          }}
+        >
+          <input
+            name="cover_image"
+            type="file"
+            accept="image/*"
+            required
+            className="block w-full text-sm text-white/70 file:mr-3 file:rounded-full file:border-0 file:bg-white/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-amber-300 hover:file:text-black"
+          />
+          <button
+            type="submit"
+            disabled={loading}
+            className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-amber-300 px-5 text-sm font-semibold text-black transition hover:bg-white disabled:opacity-40"
+          >
+            {loading ? "Uploading..." : "Upload cover"}
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}
+
+export function ManageEventStatus({
+  eventId,
+  referenceId,
+  status,
+}: {
+  eventId: string;
+  referenceId: string;
+  status: string;
+}) {
+  const [current, setCurrent] = useState(status);
+  const [loading, setLoading] = useState(false);
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    setCurrent(status);
+  }, [status]);
+
+  async function run(action: "published" | "cancelled") {
+    setLoading(true);
+    try {
+      const path =
+        action === "published"
+          ? endpoints.ticketing.eventPublish(eventId)
+          : endpoints.ticketing.eventCancel(eventId);
+      const updated = await api<{ status: string }>(path, { method: "POST" });
+      setCurrent(updated.status);
+      await queryClient.invalidateQueries({ queryKey: ["events"] });
+      await queryClient.invalidateQueries({ queryKey: ["event", referenceId] });
+      await queryClient.invalidateQueries({ queryKey: ["event", eventId] });
+      toast.success(action === "published" ? "Event published" : "Event cancelled");
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.message : "Status update failed");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const tone =
+    current === "published" ? "good" : current === "cancelled" ? "bad" : "warn";
+  const copy =
+    current === "draft"
+      ? "Still private. Preview it first, then publish when the lineup and tickets are ready."
+      : current === "published"
+        ? "Live and on sale. You can keep editing details. There is no unpublish; cancel to stop sales."
+        : "This night is closed. Start a new draft if you need another show.";
+
+  return (
+    <div className="rounded-[1.25rem] border border-white/10 bg-black/25 p-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[11px] tracking-[0.16em] text-white/40 uppercase">Lifecycle</p>
+        <StatusPill label={current} tone={tone} />
+      </div>
+      <p className="mt-3 text-sm leading-relaxed text-white/65">{copy}</p>
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        {current === "draft" ? (
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void run("published")}
+            className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-amber-300 px-5 text-sm font-semibold leading-none text-black transition hover:bg-white disabled:opacity-40"
+          >
+            {loading ? "Publishing..." : "Publish event"}
+          </button>
+        ) : null}
+        {current !== "cancelled" ? (
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void run("cancelled")}
+            className={`inline-flex h-11 items-center justify-center rounded-full border border-white/15 px-5 text-sm font-semibold leading-none text-white/80 transition hover:border-rose-300/50 hover:text-rose-100 disabled:opacity-40 ${
+              current === "draft" ? "sm:flex-none" : "flex-1"
+            }`}
+          >
+            Cancel event
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function TeamAccountForm() {
+  const queryClient = useQueryClient();
+  const [kind, setKind] = useState<"POS" | "Scanner">("POS");
   const [loading, setLoading] = useState(false);
   const eventsQuery = useQuery({
     queryKey: ["events", "organizer-team"],
@@ -314,8 +822,10 @@ export function TeamAccountForm({ kind }: { kind: "POS" | "Scanner" }) {
             );
           }
 
-          setSent(true);
           toast.success(`${kind} account created`);
+          event.currentTarget.reset();
+          await queryClient.invalidateQueries({ queryKey: ["pos-accounts"] });
+          await queryClient.invalidateQueries({ queryKey: ["scanner-accounts"] });
         } catch (error) {
           toast.error(error instanceof ApiError ? error.message : "Account creation failed");
         } finally {
@@ -323,32 +833,57 @@ export function TeamAccountForm({ kind }: { kind: "POS" | "Scanner" }) {
         }
       }}
     >
+      <div>
+        <p className="text-sm text-white/55">Staff role</p>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          {(["POS", "Scanner"] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              onClick={() => setKind(option)}
+              className={`h-11 rounded-full text-sm font-semibold transition ${
+                kind === option
+                  ? "bg-amber-300 text-black"
+                  : "border border-white/15 text-white/80 hover:border-amber-300/40"
+              }`}
+            >
+              {option === "POS" ? "Point of sale" : "Scanner"}
+            </button>
+          ))}
+        </div>
+      </div>
       <Field
         label="Username"
         name="username"
         placeholder={kind === "POS" ? "gate_a" : "door_north"}
       />
-      <Field label="Email" name="email" type="email" placeholder={`${kind.toLowerCase()}@demo.test`} />
-      <Field label="Phone" name="phone_number" placeholder="251911190013" />
+      <Field
+        label="Email"
+        name="email"
+        type="email"
+        placeholder={`${kind.toLowerCase()}@demo.test`}
+      />
+      <Field label="Phone" name="phone_number" placeholder="251911190013" required={false} />
       <Field label="Temporary password" name="password" type="password" placeholder="••••••••" />
       <label className="block text-sm">
-        <span className="text-white/70">Assign to event</span>
+        <span className="text-white/55">Assign to event</span>
         <select
           name="event_id"
-          className="mt-2 h-10 w-full rounded-2xl border border-white/15 bg-black px-3"
-          defaultValue={events[0]?.id ?? ""}
+          className="mt-2 h-11 w-full rounded-2xl border border-white/15 bg-black px-3"
+          defaultValue=""
         >
-          {events.map((event) => (
-            <option key={event.id} value={event.id}>
-              {event.title}
+          <option value="">Skip for now</option>
+          {events.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.title}
             </option>
           ))}
         </select>
       </label>
-      <Submit label={loading ? "Saving..." : `Add ${kind} account`} disabled={loading} />
-      {sent ? (
-        <p className="text-sm text-white/70">{kind} account created and assigned.</p>
-      ) : null}
+      <Submit
+        label={loading ? "Saving..." : `Add ${kind === "POS" ? "POS" : "scanner"} account`}
+        disabled={loading}
+      />
     </form>
   );
 }
@@ -558,8 +1093,16 @@ export function PosSaleForm() {
   const [sold, setSold] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  if (eventsQuery.isLoading) {
+    return <p className="text-sm text-white/55">Loading events...</p>;
+  }
+
   if (!resolvedEventId || !ticket) {
-    return null;
+    return (
+      <p className="text-sm text-white/55">
+        No published events with tickets are assigned to this POS account yet.
+      </p>
+    );
   }
 
   const total = Number.parseFloat(ticket.price) * quantity;
@@ -639,12 +1182,15 @@ export function PosSaleForm() {
       />
       <Submit label={loading ? "Saving..." : `Take cash — ${formatEtb(total)}`} disabled={loading} />
       {sold ? (
-        <p className="text-sm text-white/70">
-          Cash sale saved for {quantity} × {ticket.name}.{" "}
-          <Link href="/pos/sales" className="underline">
-            View sales
-          </Link>
-        </p>
+        <div className="rounded-[1.25rem] border border-amber-300/30 bg-amber-300/10 px-4 py-3">
+          <p className="text-sm font-semibold text-amber-200">Sale recorded</p>
+          <p className="mt-1 text-sm text-white/60">
+            {quantity} × {ticket.name} · {formatEtb(total)}.{" "}
+            <Link href="/pos/sales" className="text-amber-300 hover:underline">
+              View sales
+            </Link>
+          </p>
+        </div>
       ) : null}
     </form>
   );
@@ -689,17 +1235,21 @@ export function ScanForm() {
       />
       <Submit label={loading ? "Checking..." : "Check in"} disabled={loading} />
       {result === "valid" ? (
-        <p className="rounded-2xl bg-white px-4 py-3 text-sm text-black">Ticket accepted.</p>
+        <div className="rounded-[1.25rem] border border-amber-300/30 bg-amber-300/10 px-4 py-3">
+          <p className="text-sm font-semibold text-amber-200">Ticket accepted</p>
+          <p className="mt-1 text-sm text-white/60">Guest is checked in.</p>
+        </div>
       ) : null}
       {result === "used" ? (
-        <p className="rounded-2xl border border-white/20 px-4 py-3 text-sm">
-          This ticket was already used.
-        </p>
+        <div className="rounded-[1.25rem] border border-rose-300/30 bg-rose-300/10 px-4 py-3">
+          <p className="text-sm font-semibold text-rose-100">Already used</p>
+          <p className="mt-1 text-sm text-white/60">This pass was checked in earlier.</p>
+        </div>
       ) : null}
       {result === "unknown" ? (
-        <p className="rounded-2xl border border-white/20 px-4 py-3 text-sm">
-          Try DEMO-VALID or DEMO-USED.
-        </p>
+        <div className="rounded-[1.25rem] border border-white/15 px-4 py-3 text-sm text-white/60">
+          Could not validate that code. Try again with the QR token or ticket reference.
+        </div>
       ) : null}
     </form>
   );
@@ -713,86 +1263,76 @@ export function PayoutTable({ initial = [] }: { initial?: PayoutRequest[] }) {
   }, [initial]);
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
-        <thead className="text-white/50">
-          <tr>
-            <th className="py-2 font-normal">Organizer</th>
-            <th className="py-2 font-normal">Amount</th>
-            <th className="py-2 font-normal">Requested</th>
-            <th className="py-2 font-normal">Status</th>
-            <th className="py-2 font-normal" />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.id} className="border-t border-white/10">
-              <td className="py-3">{row.organizer_id}</td>
-              <td>{formatEtb(row.amount)}</td>
-              <td>{row.created_at}</td>
-              <td>
-                <StatusPill
-                  label={row.status}
-                  tone={
-                    row.status === "approved"
-                      ? "good"
-                      : row.status === "rejected"
-                        ? "bad"
-                        : "warn"
-                  }
-                />
-              </td>
-              <td className="py-3 text-right">
-                {row.status === "pending" ? (
-                  <span className="inline-flex gap-2">
-                    <button
-                      type="button"
-                      className="rounded-full bg-amber-300 px-3 py-1 text-xs font-semibold text-black"
-                      onClick={async () => {
-                        try {
-                          const updated = await api<PayoutRequest>(endpoints.ticketing.payoutApprove(row.id), {
-                            method: "POST",
-                            body: { admin_note: "" },
-                          });
-                          setRows((current) =>
-                            current.map((item) => (item.id === row.id ? updated : item))
-                          );
-                          toast.success("Payout approved");
-                        } catch (error) {
-                          toast.error(error instanceof ApiError ? error.message : "Approval failed");
-                        }
-                      }}
-                    >
-                      Approve
-                    </button>
-                    <button
-                      type="button"
-                      className="rounded-full border border-white/20 px-3 py-1 text-xs"
-                      onClick={async () => {
-                        try {
-                          const updated = await api<PayoutRequest>(endpoints.ticketing.payoutReject(row.id), {
-                            method: "POST",
-                            body: { admin_note: "" },
-                          });
-                          setRows((current) =>
-                            current.map((item) => (item.id === row.id ? updated : item))
-                          );
-                          toast.success("Payout rejected");
-                        } catch (error) {
-                          toast.error(error instanceof ApiError ? error.message : "Rejection failed");
-                        }
-                      }}
-                    >
-                      Reject
-                    </button>
-                  </span>
-                ) : null}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DeskTable
+      empty="No payout requests yet."
+      headers={["Reference", "Amount", "Requested", "Status", ""]}
+      rows={rows.map((row) => [
+        <div key={`${row.id}-ref`}>
+          <p className="font-medium text-amber-300/90">{row.reference_id}</p>
+          <p className="text-xs text-white/45">
+            {row.organizer_name}
+            {row.organizer_reference_id ? ` · ${row.organizer_reference_id}` : ""}
+          </p>
+        </div>,
+        <span key={`${row.id}-amount`} className="font-semibold text-amber-300">
+          {formatEtb(row.amount)}
+        </span>,
+        formatDateTime(row.created_at),
+        <StatusPill
+          key={`${row.id}-status`}
+          label={row.status}
+          tone={
+            row.status === "approved" ? "good" : row.status === "rejected" ? "bad" : "warn"
+          }
+        />,
+        row.status === "pending" ? (
+          <span key={`${row.id}-actions`} className="inline-flex gap-2">
+            <button
+              type="button"
+              className="rounded-full bg-amber-300 px-3 py-1.5 text-xs font-semibold text-black"
+              onClick={async () => {
+                try {
+                  const updated = await api<PayoutRequest>(
+                    endpoints.ticketing.payoutApprove(row.id),
+                    { method: "POST", body: { admin_note: "" } }
+                  );
+                  setRows((current) =>
+                    current.map((item) => (item.id === row.id ? updated : item))
+                  );
+                  toast.success("Payout approved");
+                } catch (error) {
+                  toast.error(error instanceof ApiError ? error.message : "Approval failed");
+                }
+              }}
+            >
+              Approve
+            </button>
+            <button
+              type="button"
+              className="rounded-full border border-white/15 px-3 py-1.5 text-xs"
+              onClick={async () => {
+                try {
+                  const updated = await api<PayoutRequest>(
+                    endpoints.ticketing.payoutReject(row.id),
+                    { method: "POST", body: { admin_note: "" } }
+                  );
+                  setRows((current) =>
+                    current.map((item) => (item.id === row.id ? updated : item))
+                  );
+                  toast.success("Payout rejected");
+                } catch (error) {
+                  toast.error(error instanceof ApiError ? error.message : "Rejection failed");
+                }
+              }}
+            >
+              Reject
+            </button>
+          </span>
+        ) : (
+          <span key={`${row.id}-none`} />
+        ),
+      ])}
+    />
   );
 }
 
@@ -804,88 +1344,73 @@ export function OrganizerApprovalTable({ initial = [] }: { initial?: OrganizerPr
   }, [initial]);
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
-        <thead className="text-white/50">
-          <tr>
-            <th className="py-2 font-normal">Organizer</th>
-            <th className="py-2 font-normal">Email</th>
-            <th className="py-2 font-normal">Submitted</th>
-            <th className="py-2 font-normal">Status</th>
-            <th className="py-2 font-normal" />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.id} className="border-t border-white/10">
-              <td className="py-3">
-                <div>{row.name}</div>
-                <div className="text-xs text-white/50">{row.reference_id}</div>
-              </td>
-              <td>{row.user_id}</td>
-              <td>{row.created_at}</td>
-              <td>
-                <StatusPill
-                  label={row.status}
-                  tone={
-                    row.status === "approved"
-                      ? "good"
-                      : row.status === "rejected"
-                        ? "bad"
-                        : "warn"
-                  }
-                />
-              </td>
-              <td className="py-3 text-right">
-                {row.status === "pending" ? (
-                  <span className="inline-flex gap-2">
-                    <button
-                      type="button"
-                      className="rounded-full bg-amber-300 px-3 py-1 text-xs font-semibold text-black"
-                      onClick={async () => {
-                        try {
-                          const updated = await api<OrganizerProfile>(endpoints.ticketing.organizerApprove(row.id), {
-                            method: "POST",
-                          });
-                          setRows((current) =>
-                            current.map((item) => (item.id === row.id ? updated : item))
-                          );
-                          toast.success("Organizer approved");
-                        } catch (error) {
-                          toast.error(error instanceof ApiError ? error.message : "Approval failed");
-                        }
-                      }}
-                    >
-                      Approve
-                    </button>
-                    <button
-                      type="button"
-                      className="rounded-full border border-white/20 px-3 py-1 text-xs"
-                      onClick={async () => {
-                        try {
-                          const updated = await api<OrganizerProfile>(endpoints.ticketing.organizerReject(row.id), {
-                            method: "POST",
-                            body: { rejection_note: "Rejected from admin desk." },
-                          });
-                          setRows((current) =>
-                            current.map((item) => (item.id === row.id ? updated : item))
-                          );
-                          toast.success("Organizer rejected");
-                        } catch (error) {
-                          toast.error(error instanceof ApiError ? error.message : "Rejection failed");
-                        }
-                      }}
-                    >
-                      Reject
-                    </button>
-                  </span>
-                ) : null}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DeskTable
+      empty="No pending hosts."
+      headers={["Organizer", "Submitted", "Status", ""]}
+      rows={rows.map((row) => [
+        <div key={`${row.id}-org`}>
+          <p className="font-medium">{row.name}</p>
+          <p className="text-xs text-amber-300/80">{row.reference_id}</p>
+        </div>,
+        formatDateTime(row.created_at),
+        <StatusPill
+          key={`${row.id}-status`}
+          label={row.status}
+          tone={
+            row.status === "approved" ? "good" : row.status === "rejected" ? "bad" : "warn"
+          }
+        />,
+        row.status === "pending" ? (
+          <span key={`${row.id}-actions`} className="inline-flex gap-2">
+            <button
+              type="button"
+              className="rounded-full bg-amber-300 px-3 py-1.5 text-xs font-semibold text-black"
+              onClick={async () => {
+                try {
+                  const updated = await api<OrganizerProfile>(
+                    endpoints.ticketing.organizerApprove(row.id),
+                    { method: "POST" }
+                  );
+                  setRows((current) =>
+                    current.map((item) => (item.id === row.id ? updated : item))
+                  );
+                  toast.success("Organizer approved");
+                } catch (error) {
+                  toast.error(error instanceof ApiError ? error.message : "Approval failed");
+                }
+              }}
+            >
+              Approve
+            </button>
+            <button
+              type="button"
+              className="rounded-full border border-white/15 px-3 py-1.5 text-xs"
+              onClick={async () => {
+                try {
+                  const updated = await api<OrganizerProfile>(
+                    endpoints.ticketing.organizerReject(row.id),
+                    {
+                      method: "POST",
+                      body: { rejection_note: "Rejected from admin desk." },
+                    }
+                  );
+                  setRows((current) =>
+                    current.map((item) => (item.id === row.id ? updated : item))
+                  );
+                  toast.success("Organizer rejected");
+                } catch (error) {
+                  toast.error(error instanceof ApiError ? error.message : "Rejection failed");
+                }
+              }}
+            >
+              Reject
+            </button>
+          </span>
+        ) : (
+          <span key={`${row.id}-none`} />
+        ),
+      ])}
+    />
   );
 }
 
@@ -946,28 +1471,34 @@ function Field({
   placeholder,
   type = "text",
   value,
+  defaultValue,
   onChange,
   required = true,
+  disabled = false,
 }: {
   label: string;
   name: string;
   placeholder?: string;
   type?: string;
   value?: string;
+  defaultValue?: string;
   onChange?: (value: string) => void;
   required?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <label className="block text-sm">
-      <span className="text-white/70">{label}</span>
+      <span className="text-white/55">{label}</span>
       <input
         name={name}
         type={type}
         required={required}
+        disabled={disabled}
         placeholder={placeholder}
         value={value}
+        defaultValue={defaultValue}
         onChange={onChange ? (event) => onChange(event.target.value) : undefined}
-        className="mt-2 h-10 w-full rounded-2xl border border-white/15 bg-white/5 px-3 outline-none"
+        className="mt-2 h-11 w-full rounded-2xl border border-white/15 bg-black px-3 outline-none transition focus:border-amber-300/50 disabled:opacity-50"
       />
     </label>
   );
@@ -978,7 +1509,7 @@ function Submit({ label, disabled = false }: { label: string; disabled?: boolean
     <button
       type="submit"
       disabled={disabled}
-      className="inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-medium text-black disabled:opacity-50"
+      className="inline-flex h-12 w-full items-center justify-center rounded-full bg-amber-300 px-5 text-sm font-semibold text-black transition hover:bg-white disabled:opacity-40"
     >
       {label}
     </button>
@@ -992,4 +1523,18 @@ function numberOrNull(value: FormDataEntryValue | null) {
 
 function toDateTime(date: string, time: string) {
   return new Date(`${date}T${time}`).toISOString();
+}
+
+function pad2(value: number) {
+  return String(value).padStart(2, "0");
+}
+
+function toDateInput(iso: string) {
+  const date = new Date(iso);
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+
+function toTimeInput(iso: string) {
+  const date = new Date(iso);
+  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
 }

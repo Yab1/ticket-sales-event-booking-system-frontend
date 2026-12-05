@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 
 import { useQuery } from "@tanstack/react-query";
 
-import { DeskHeader, DeskLink, DeskTable, StatusPill } from "@/components/desk/desk-ui";
+import { DeskHeader, DeskLink, StatusPill } from "@/components/desk/desk-ui";
 import { fetchEvents } from "@/lib/api/loaders";
 import { listResults } from "@/lib/api/ticketing";
-import { eventPath, formatDateOnly } from "@/lib/catalog";
+import { formatDateOnly, organizerEventPath } from "@/lib/catalog";
 
 export default function OrganizerEventsPage() {
   const eventsQuery = useQuery({
@@ -17,7 +18,7 @@ export default function OrganizerEventsPage() {
   const events = listResults(eventsQuery.data ?? []);
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-12">
+    <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
       <DeskHeader
         eyebrow="Organizer"
         title="Events"
@@ -31,35 +32,56 @@ export default function OrganizerEventsPage() {
           </>
         }
       />
-      <div className="mt-8 rounded-3xl border border-white/10 bg-white/5 p-5">
-        <DeskTable
-          headers={["Event", "Date", "Status", "Venue", "Reference", ""]}
-          rows={events.map((event) => [
-            event.title,
-            formatDateOnly(event.starts_at),
-            <StatusPill
-              key={`${event.id}-status`}
-              label={event.status}
-              tone={
-                event.status === "published"
-                  ? "good"
-                  : event.status === "cancelled"
-                    ? "bad"
-                    : "neutral"
-              }
-            />,
-            event.venue,
-            event.reference_id,
+
+      {eventsQuery.isLoading ? (
+        <p className="mt-10 text-sm text-white/55">Loading events...</p>
+      ) : events.length === 0 ? (
+        <div className="mt-10 rounded-[1.5rem] border border-dashed border-white/15 bg-[#1A1D24]/60 px-6 py-14 text-center">
+          <p className="text-lg font-semibold">No events yet</p>
+          <p className="mt-2 text-sm text-white/55">Start with a draft and one ticket type.</p>
+          <div className="mt-6">
+            <DeskLink href="/organizer/events/new" tone="solid">
+              Create event
+            </DeskLink>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-10 grid gap-3">
+          {events.map((event) => (
             <Link
-              key={`${event.id}-link`}
-              href={`/organizer/events/${event.id}`}
-              className="underline"
+              key={event.id}
+              href={organizerEventPath(event)}
+              className="group flex flex-col gap-4 rounded-[1.5rem] border border-white/10 bg-[#1A1D24] px-5 py-5 transition hover:border-amber-300/35 sm:flex-row sm:items-center sm:justify-between"
             >
-              Manage
-            </Link>,
-          ])}
-        />
-      </div>
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium tracking-[0.18em] text-amber-300/80 uppercase">
+                  {event.reference_id}
+                </p>
+                <h2 className="mt-2 truncate text-xl font-bold tracking-tight">{event.title}</h2>
+                <p className="mt-2 text-sm text-white/55">
+                  {formatDateOnly(event.starts_at)} · {event.venue}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-3">
+                <StatusPill
+                  label={event.status}
+                  tone={
+                    event.status === "published"
+                      ? "good"
+                      : event.status === "cancelled"
+                        ? "bad"
+                        : "neutral"
+                  }
+                />
+                <span className="inline-flex items-center gap-1 text-sm text-white/45 group-hover:text-amber-300">
+                  Manage
+                  <ArrowUpRight className="h-4 w-4" />
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
     </main>
   );
 }

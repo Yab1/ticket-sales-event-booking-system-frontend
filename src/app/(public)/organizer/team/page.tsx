@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { DeskHeader, DeskLink, DeskPanel, StatusPill } from "@/components/desk/desk-ui";
+import { DeskHeader, DeskLink, DeskPanel, DeskTable, StatusPill } from "@/components/desk/desk-ui";
 import { TeamAccountForm } from "@/components/desk/sample-forms";
 import { ApiError, api } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
@@ -34,11 +34,7 @@ function TeamTable({
           body: { is_active: !account.is_active },
         }
       );
-      toast.success(
-        account.is_active
-          ? `${kind} account deactivated`
-          : `${kind} account activated`
-      );
+      toast.success(account.is_active ? "Account deactivated" : "Account activated");
       await queryClient.invalidateQueries({
         queryKey: [kind === "POS" ? "pos-accounts" : "scanner-accounts"],
       });
@@ -49,60 +45,35 @@ function TeamTable({
     }
   }
 
-  if (rows.length === 0) {
-    return (
-      <p className="text-sm text-white/55">
-        No {kind === "POS" ? "point-of-sale" : "scanner"} accounts yet.
-      </p>
-    );
-  }
-
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
-        <thead className="text-white/45">
-          <tr>
-            <th className="py-2 pr-4 text-[11px] font-medium tracking-[0.14em] uppercase">
-              Account
-            </th>
-            <th className="py-2 pr-4 text-[11px] font-medium tracking-[0.14em] uppercase">
-              Status
-            </th>
-            <th className="py-2 text-[11px] font-medium tracking-[0.14em] uppercase" />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((account) => (
-            <tr key={account.id} className="border-t border-white/10">
-              <td className="py-3 pr-4">
-                <p className="font-medium">{account.username}</p>
-                <p className="text-xs text-white/50">{account.email}</p>
-              </td>
-              <td className="py-3 pr-4">
-                <StatusPill
-                  label={account.is_active ? "active" : "inactive"}
-                  tone={account.is_active ? "good" : "bad"}
-                />
-              </td>
-              <td className="py-3 text-right">
-                <button
-                  type="button"
-                  disabled={busyId === account.id}
-                  onClick={() => void toggleActive(account)}
-                  className="rounded-full border border-white/15 px-3 py-1.5 text-xs transition hover:border-amber-300/50 hover:bg-amber-300 hover:text-black disabled:opacity-40"
-                >
-                  {busyId === account.id
-                    ? "Saving..."
-                    : account.is_active
-                      ? "Deactivate"
-                      : "Activate"}
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DeskTable
+      empty={`No ${kind === "POS" ? "POS" : "scanner"} accounts yet.`}
+      headers={["Account", "Status", ""]}
+      rows={rows.map((account) => [
+        <div key={`${account.id}-meta`}>
+          <p className="font-medium">{account.username}</p>
+          <p className="text-xs text-white/50">{account.email}</p>
+        </div>,
+        <StatusPill
+          key={`${account.id}-status`}
+          label={account.is_active ? "active" : "inactive"}
+          tone={account.is_active ? "good" : "bad"}
+        />,
+        <button
+          key={`${account.id}-action`}
+          type="button"
+          disabled={busyId === account.id}
+          onClick={() => void toggleActive(account)}
+          className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium transition hover:border-amber-300/50 hover:bg-amber-300 hover:text-black disabled:opacity-40"
+        >
+          {busyId === account.id
+            ? "Saving..."
+            : account.is_active
+              ? "Deactivate"
+              : "Activate"}
+        </button>,
+      ])}
+    />
   );
 }
 
@@ -123,29 +94,38 @@ export default function OrganizerTeamPage() {
       <DeskHeader
         eyebrow="Organizer"
         title="Team"
-        description="Create POS and scanner accounts for your events. Deactivate someone to cut off access without deleting history."
+        description="Add one staff login at a time. Pick POS or scanner, then deactivate later if you need to cut access."
         actions={<DeskLink href="/organizer">Dashboard</DeskLink>}
       />
-      <div className="mt-10 grid gap-4 lg:grid-cols-2">
-        <DeskPanel title={`Point of sale (${posAccounts.length})`}>
-          {posAccountsQuery.isLoading ? (
-            <p className="text-sm text-white/55">Loading...</p>
-          ) : (
-            <TeamTable kind="POS" rows={posAccounts} />
-          )}
-          <div className="mt-6 border-t border-white/10 pt-6">
-            <TeamAccountForm kind="POS" />
+
+      <div className="mt-10 grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
+        <DeskPanel title="Staff roster">
+          <div className="space-y-8">
+            <div>
+              <p className="mb-3 text-[11px] tracking-[0.16em] text-white/40 uppercase">
+                Point of sale · {posAccounts.length}
+              </p>
+              {posAccountsQuery.isLoading ? (
+                <p className="text-sm text-white/55">Loading...</p>
+              ) : (
+                <TeamTable kind="POS" rows={posAccounts} />
+              )}
+            </div>
+            <div>
+              <p className="mb-3 text-[11px] tracking-[0.16em] text-white/40 uppercase">
+                Scanners · {scannerAccounts.length}
+              </p>
+              {scannerAccountsQuery.isLoading ? (
+                <p className="text-sm text-white/55">Loading...</p>
+              ) : (
+                <TeamTable kind="Scanner" rows={scannerAccounts} />
+              )}
+            </div>
           </div>
         </DeskPanel>
-        <DeskPanel title={`Scanners (${scannerAccounts.length})`}>
-          {scannerAccountsQuery.isLoading ? (
-            <p className="text-sm text-white/55">Loading...</p>
-          ) : (
-            <TeamTable kind="Scanner" rows={scannerAccounts} />
-          )}
-          <div className="mt-6 border-t border-white/10 pt-6">
-            <TeamAccountForm kind="Scanner" />
-          </div>
+
+        <DeskPanel title="Add staff account">
+          <TeamAccountForm />
         </DeskPanel>
       </div>
     </main>

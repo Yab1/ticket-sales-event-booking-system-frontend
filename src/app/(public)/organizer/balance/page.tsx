@@ -6,7 +6,7 @@ import { DeskHeader, DeskLink, DeskPanel, DeskTable, StatusPill, StatGrid } from
 import { PayoutRequestForm } from "@/components/desk/sample-forms";
 import { fetchBalance, fetchPayouts } from "@/lib/api/loaders";
 import { listResults } from "@/lib/api/ticketing";
-import { formatEtb } from "@/lib/catalog";
+import { formatDateTime, formatEtb } from "@/lib/catalog";
 
 export default function OrganizerBalancePage() {
   const balanceQuery = useQuery({
@@ -20,14 +20,15 @@ export default function OrganizerBalancePage() {
   const payouts = listResults(payoutsQuery.data ?? []);
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-12">
+    <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
       <DeskHeader
         eyebrow="Organizer"
         title="Balance"
-        description="Available balance is what can be requested. Rejected payouts never reduce it."
+        description="Available balance is what you can request. Rejected payouts never reduce it."
         actions={<DeskLink href="/organizer">Dashboard</DeskLink>}
       />
-      <div className="mt-8">
+
+      <div className="mt-10">
         <StatGrid
           items={[
             { label: "Ledger", value: formatEtb(balanceQuery.data?.ledger ?? "0.00") },
@@ -40,29 +41,40 @@ export default function OrganizerBalancePage() {
           ]}
         />
       </div>
+
       <div className="mt-8 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
         <DeskPanel title="Request payout">
           <PayoutRequestForm available={balanceQuery.data?.available ?? "0.00"} />
         </DeskPanel>
         <DeskPanel title="Payout history">
-          <DeskTable
-            headers={["Amount", "Requested", "Status"]}
-            rows={payouts.map((row) => [
-              formatEtb(row.amount),
-              row.created_at,
-              <StatusPill
-                key={row.id}
-                label={row.status}
-                tone={
-                  row.status === "approved"
-                    ? "good"
-                    : row.status === "rejected"
-                      ? "bad"
-                      : "warn"
-                }
-              />,
-            ])}
-          />
+          {payoutsQuery.isLoading ? (
+            <p className="text-sm text-white/55">Loading payouts...</p>
+          ) : (
+            <DeskTable
+              empty="No payout requests yet."
+              headers={["Reference", "Amount", "Requested", "Status"]}
+              rows={payouts.map((row) => [
+                <span key={`${row.id}-ref`} className="font-medium text-amber-300/90">
+                  {row.reference_id}
+                </span>,
+                <span key={`${row.id}-amount`} className="font-semibold text-amber-300">
+                  {formatEtb(row.amount)}
+                </span>,
+                formatDateTime(row.created_at),
+                <StatusPill
+                  key={row.id}
+                  label={row.status}
+                  tone={
+                    row.status === "approved"
+                      ? "good"
+                      : row.status === "rejected"
+                        ? "bad"
+                        : "warn"
+                  }
+                />,
+              ])}
+            />
+          )}
         </DeskPanel>
       </div>
     </main>

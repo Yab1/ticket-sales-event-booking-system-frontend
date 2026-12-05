@@ -89,15 +89,21 @@ export async function api<T>(path: Endpoint, options: RequestOptions = {}) {
     }
   }
 
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
   const response = await fetch(path, {
     ...rest,
     credentials: "include",
     cache: "no-store",
     headers: {
-      ...(body === undefined ? {} : { "content-type": "application/json" }),
+      ...(body === undefined || isFormData ? {} : { "content-type": "application/json" }),
       ...headers,
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body:
+      body === undefined
+        ? undefined
+        : isFormData
+          ? (body as FormData)
+          : JSON.stringify(body),
   });
 
   if (response.status === 401 && !skipAuthRefresh && !isPublic) {

@@ -77,6 +77,10 @@ export function eventPath(event: Pick<ApiEvent, "reference_id">) {
   return `/events/${event.reference_id}`;
 }
 
+export function organizerEventPath(event: Pick<ApiEvent, "reference_id">) {
+  return `/organizer/events/${event.reference_id}`;
+}
+
 /** Accept a bare reference id, or an older `title--TS-EVT-XXXXXX` slug. */
 export function eventIdFromSlug(value: string) {
   const trimmed = value.trim();

@@ -85,9 +85,9 @@ export function DeskPanel({
   action?: React.ReactNode;
 }) {
   return (
-    <section className="rounded-[1.5rem] border border-white/10 bg-[#1A1D24] p-5">
+    <section className="rounded-[1.5rem] border border-white/10 bg-[#1A1D24] p-5 md:p-6">
       {title ? (
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-5 flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
           {action}
         </div>
@@ -100,34 +100,52 @@ export function DeskPanel({
 export function DeskTable({
   headers,
   rows,
+  empty,
 }: {
   headers: string[];
   rows: React.ReactNode[][];
+  empty?: string;
 }) {
+  if (rows.length === 0) {
+    return (
+      <p className="rounded-[1.25rem] border border-dashed border-white/15 px-4 py-10 text-center text-sm text-white/55">
+        {empty ?? "Nothing here yet."}
+      </p>
+    );
+  }
+
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
-        <thead className="text-white/45">
-          <tr>
-            {headers.map((header) => (
-              <th key={header} className="py-2 pr-4 text-[11px] font-medium tracking-[0.14em] uppercase">
-                {header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, index) => (
-            <tr key={index} className="border-t border-white/10">
-              {row.map((cell, cellIndex) => (
-                <td key={cellIndex} className="py-3 pr-4 align-top">
-                  {cell}
-                </td>
+    <div className="overflow-hidden rounded-[1.25rem] border border-white/10">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[36rem] text-left text-sm">
+          <thead>
+            <tr className="border-b border-white/10 bg-black/30">
+              {headers.map((header) => (
+                <th
+                  key={header}
+                  className="px-4 py-3 text-[11px] font-medium tracking-[0.14em] text-white/45 uppercase"
+                >
+                  {header}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr
+                key={index}
+                className="border-b border-white/10 transition last:border-b-0 hover:bg-white/5"
+              >
+                {row.map((cell, cellIndex) => (
+                  <td key={cellIndex} className="px-4 py-3.5 align-middle">
+                    {cell}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

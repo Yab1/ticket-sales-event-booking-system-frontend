@@ -25,15 +25,8 @@ export default function AdminOrganizersPage() {
 
       {organizersQuery.isLoading ? (
         <p className="mt-10 text-sm text-white/55">Loading requests...</p>
-      ) : organizers.length === 0 ? (
-        <div className="mt-10 rounded-[1.5rem] border border-dashed border-white/15 bg-[#1A1D24]/60 px-6 py-14 text-center">
-          <p className="text-lg font-semibold">No pending hosts</p>
-          <p className="mt-2 text-sm text-white/55">
-            New organizer registrations will land here for review.
-          </p>
-        </div>
       ) : (
-        <div className="mt-10 overflow-hidden rounded-[1.5rem] border border-white/10 bg-[#1A1D24] p-5 md:p-6">
+        <div className="mt-10">
           <OrganizerApprovalTable initial={organizers} />
         </div>
       )}

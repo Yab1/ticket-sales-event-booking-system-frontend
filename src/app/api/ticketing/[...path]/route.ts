@@ -70,8 +70,8 @@ async function forward(
 
   const requestUrl = new URL(request.url);
   const upstreamUrl = `${url}${requestUrl.search}`;
-  const body =
-    method === "GET" ? undefined : await request.text().then((value) => value || undefined);
+  // Keep raw bytes so multipart cover uploads survive the BFF hop.
+  const body = method === "GET" ? undefined : await request.arrayBuffer();
 
   const headers = new Headers();
   const contentType = request.headers.get("content-type");
@@ -90,7 +90,7 @@ async function forward(
   let upstream = await fetch(upstreamUrl, {
     method,
     headers,
-    body,
+    body: body && body.byteLength > 0 ? body : undefined,
     cache: "no-store",
   });
 
@@ -104,7 +104,7 @@ async function forward(
       upstream = await fetch(upstreamUrl, {
         method,
         headers,
-        body,
+        body: body && body.byteLength > 0 ? body : undefined,
         cache: "no-store",
       });
 

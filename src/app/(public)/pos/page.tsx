@@ -1,20 +1,21 @@
-import { DeskHeader, DeskLink } from "@/components/desk/desk-ui";
-import { PosSaleForm } from "@/components/desk/sample-forms";
-import { definePageMetadata } from "@/lib/seo";
+"use client";
 
-export const generateMetadata = definePageMetadata({ title: "Point of sale" });
+import { DeskHeader, DeskLink, DeskPanel } from "@/components/desk/desk-ui";
+import { PosSaleForm } from "@/components/desk/sample-forms";
 
 export default function PosPage() {
   return (
-    <main className="mx-auto max-w-lg px-4 py-12">
+    <main className="mx-auto max-w-xl px-4 py-10 sm:px-6 lg:py-14">
       <DeskHeader
         eyebrow="Point of sale"
         title="Cash sale"
-        description="Pick the ticket, take the cash, and hand over the ticket."
+        description="Pick the event and ticket, take the cash, and issue the pass."
         actions={<DeskLink href="/pos/sales">Sales history</DeskLink>}
       />
-      <div className="mt-8">
-        <PosSaleForm />
+      <div className="mt-10">
+        <DeskPanel>
+          <PosSaleForm />
+        </DeskPanel>
       </div>
     </main>
   );

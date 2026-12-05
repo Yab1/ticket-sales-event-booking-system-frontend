@@ -61,7 +61,10 @@ export function bookingPath(booking: Pick<Booking, "reference_id">) {
 export type CheckIn = {
   id: string;
   ticket_id: string;
+  ticket_reference_id: string;
   event_id: string;
+  event_reference_id: string;
+  event_title: string;
   scanner_account_id: string;
   checked_in_at: string;
 };
@@ -111,6 +114,8 @@ export type PayoutRequest = {
   id: string;
   reference_id: string;
   organizer_id: string;
+  organizer_name: string;
+  organizer_reference_id: string;
   payout_account_id: string;
   amount: string;
   status: string;
