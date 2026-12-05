@@ -9,14 +9,14 @@ export const generateMetadata = definePageMetadata({
 
 export default function AdminFeesPage() {
   return (
-    <main className="mx-auto max-w-lg px-4 py-12">
+    <main className="mx-auto max-w-lg px-4 py-10 sm:px-6 lg:py-14">
       <DeskHeader
         eyebrow="Administrator"
         title="Platform fee"
-        description="The fee is taken from each ticket sale before the organizer balance increases."
+        description="Taken from each ticket sale before the organizer balance increases."
         actions={<DeskLink href="/admin">Dashboard</DeskLink>}
       />
-      <div className="mt-8">
+      <div className="mt-10">
         <DeskPanel>
           <PlatformFeeForm />
         </DeskPanel>

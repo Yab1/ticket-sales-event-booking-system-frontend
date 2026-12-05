@@ -734,20 +734,20 @@ export function PayoutTable({ initial = [] }: { initial?: PayoutRequest[] }) {
                 <StatusPill
                   label={row.status}
                   tone={
-                    row.status === "Approved"
+                    row.status === "approved"
                       ? "good"
-                      : row.status === "Rejected"
+                      : row.status === "rejected"
                         ? "bad"
                         : "warn"
                   }
                 />
               </td>
               <td className="py-3 text-right">
-                {row.status === "Pending" ? (
+                {row.status === "pending" ? (
                   <span className="inline-flex gap-2">
                     <button
                       type="button"
-                      className="rounded-full bg-white px-3 py-1 text-xs text-black"
+                      className="rounded-full bg-amber-300 px-3 py-1 text-xs font-semibold text-black"
                       onClick={async () => {
                         try {
                           const updated = await api<PayoutRequest>(endpoints.ticketing.payoutApprove(row.id), {
@@ -828,20 +828,20 @@ export function OrganizerApprovalTable({ initial = [] }: { initial?: OrganizerPr
                 <StatusPill
                   label={row.status}
                   tone={
-                    row.status === "Approved"
+                    row.status === "approved"
                       ? "good"
-                      : row.status === "Rejected"
+                      : row.status === "rejected"
                         ? "bad"
                         : "warn"
                   }
                 />
               </td>
               <td className="py-3 text-right">
-                {row.status === "Pending" ? (
+                {row.status === "pending" ? (
                   <span className="inline-flex gap-2">
                     <button
                       type="button"
-                      className="rounded-full bg-white px-3 py-1 text-xs text-black"
+                      className="rounded-full bg-amber-300 px-3 py-1 text-xs font-semibold text-black"
                       onClick={async () => {
                         try {
                           const updated = await api<OrganizerProfile>(endpoints.ticketing.organizerApprove(row.id), {

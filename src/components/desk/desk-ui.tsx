@@ -16,9 +16,13 @@ export function DeskHeader({
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p className="text-xs tracking-[0.2em] text-white/50 uppercase">{eyebrow}</p>
-        <h1 className="mt-3 text-4xl font-medium tracking-tight">{title}</h1>
-        {description ? <p className="mt-3 max-w-xl text-white/70">{description}</p> : null}
+        <p className="text-xs font-medium tracking-[0.2em] text-amber-300/80 uppercase">
+          {eyebrow}
+        </p>
+        <h1 className="mt-2 text-4xl font-bold tracking-tight md:text-5xl">{title}</h1>
+        {description ? (
+          <p className="mt-3 max-w-xl text-sm text-white/60 md:text-base">{description}</p>
+        ) : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
     </div>
@@ -38,10 +42,10 @@ export function DeskLink({
     <Link
       href={href}
       className={cn(
-        "inline-flex h-10 items-center rounded-full px-4 text-sm font-medium",
+        "inline-flex h-11 items-center rounded-full px-4 text-sm font-semibold transition",
         tone === "solid"
-          ? "bg-white text-black"
-          : "border border-white/20 text-white hover:bg-white hover:text-black"
+          ? "bg-amber-300 text-black hover:bg-white"
+          : "border border-white/15 text-white hover:border-amber-300/50 hover:bg-amber-300 hover:text-black"
       )}
     >
       {children}
@@ -57,9 +61,14 @@ export function StatGrid({
   return (
     <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {items.map((item) => (
-        <div key={item.label} className="rounded-3xl border border-white/10 bg-white/5 px-4 py-4">
-          <dt className="text-xs tracking-[0.16em] text-white/50 uppercase">{item.label}</dt>
-          <dd className="mt-2 text-2xl font-medium">{item.value}</dd>
+        <div
+          key={item.label}
+          className="rounded-[1.25rem] border border-white/10 bg-[#1A1D24] px-4 py-4"
+        >
+          <dt className="text-[11px] tracking-[0.16em] text-white/45 uppercase">
+            {item.label}
+          </dt>
+          <dd className="mt-2 text-2xl font-bold text-amber-300">{item.value}</dd>
         </div>
       ))}
     </dl>
@@ -76,10 +85,10 @@ export function DeskPanel({
   action?: React.ReactNode;
 }) {
   return (
-    <section className="rounded-3xl border border-white/10 bg-white/5 p-5">
+    <section className="rounded-[1.5rem] border border-white/10 bg-[#1A1D24] p-5">
       {title ? (
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-medium">{title}</h2>
+          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
           {action}
         </div>
       ) : null}
@@ -98,10 +107,10 @@ export function DeskTable({
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
-        <thead className="text-white/50">
+        <thead className="text-white/45">
           <tr>
             {headers.map((header) => (
-              <th key={header} className="py-2 pr-4 font-normal">
+              <th key={header} className="py-2 pr-4 text-[11px] font-medium tracking-[0.14em] uppercase">
                 {header}
               </th>
             ))}
@@ -133,8 +142,8 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        "inline-flex rounded-full px-2.5 py-1 text-xs",
-        tone === "good" && "bg-white text-black",
+        "inline-flex rounded-full px-2.5 py-1 text-xs font-medium capitalize",
+        tone === "good" && "bg-amber-300 text-black",
         tone === "warn" && "border border-amber-300/40 text-amber-100",
         tone === "bad" && "border border-rose-300/40 text-rose-100",
         tone === "neutral" && "border border-white/20 text-white/80"

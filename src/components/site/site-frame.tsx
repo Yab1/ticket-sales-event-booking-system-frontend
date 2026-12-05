@@ -64,12 +64,14 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
     setSigningOut(true);
     try {
       await api(endpoints.logout, { method: "POST" });
+    } catch {
+      // Local sign-out still proceeds if the refresh token was already revoked.
+    } finally {
       queryClient.setQueryData(["session"], null);
       queryClient.clear();
+      setSigningOut(false);
       router.push("/");
       router.refresh();
-    } finally {
-      setSigningOut(false);
     }
   }
 
@@ -80,7 +82,7 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
           <Link href="/" className="text-sm font-semibold tracking-[0.18em]">
             TICKET <span className="text-amber-300">SALES</span>
           </Link>
-          <nav className="hidden items-center gap-5 text-sm text-white/70 lg:flex">
+          <nav className="hidden items-center gap-5 text-sm text-white/70 md:flex">
             {links
               .filter((link) => link.show)
               .map((link) => (
@@ -94,7 +96,7 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
               ))}
           </nav>
 
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
             {isLoading ? (
               <span className="inline-flex h-8 w-24 animate-pulse rounded-full bg-white/10" />
             ) : user ? (
@@ -102,33 +104,29 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="inline-flex h-8 items-center rounded-full border border-white/20 px-3 text-sm transition hover:border-amber-300 hover:bg-amber-300 hover:text-black"
+                    className="inline-flex h-8 max-w-[11rem] items-center truncate rounded-full border border-white/20 px-3 text-sm transition hover:border-amber-300 hover:bg-amber-300 hover:text-black"
                   >
                     {user.name || user.email}
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="end"
-                  className="border-white/10 bg-[#1A1D24] text-white"
+                  className="min-w-44 border-white/10 bg-[#1A1D24] text-white"
                 >
-                  <DropdownMenuItem
-                    className="focus:bg-white/10"
-                    onSelect={(event) => {
-                      event.preventDefault();
-                      router.push("/bookings");
-                    }}
-                  >
-                    Bookings
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    className="focus:bg-white/10"
-                    onSelect={(event) => {
-                      event.preventDefault();
-                      router.push("/tickets");
-                    }}
-                  >
-                    Tickets
-                  </DropdownMenuItem>
+                  {links
+                    .filter((link) => link.show && link.href !== "/events")
+                    .map((link) => (
+                      <DropdownMenuItem
+                        key={`menu-${link.href}`}
+                        className="focus:bg-white/10"
+                        onSelect={(event) => {
+                          event.preventDefault();
+                          router.push(link.href);
+                        }}
+                      >
+                        {link.label}
+                      </DropdownMenuItem>
+                    ))}
                   <DropdownMenuItem
                     className="focus:bg-white/10"
                     disabled={signingOut}

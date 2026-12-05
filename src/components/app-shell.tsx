@@ -34,7 +34,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const horizontal = sidebar === "top" || sidebar === "bottom";
 
   async function logout() {
-    await api(endpoints.logout, { method: "POST" });
+    try {
+      await api(endpoints.logout, { method: "POST" });
+    } catch {
+      // Local sign-out still proceeds if the refresh token was already revoked.
+    }
     queryClient.clear();
     router.push("/login");
     router.refresh();

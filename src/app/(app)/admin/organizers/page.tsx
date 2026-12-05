@@ -12,18 +12,31 @@ export default function AdminOrganizersPage() {
     queryKey: ["organizers", "pending"],
     queryFn: () => fetchOrganizers({ status: "pending", limit: 100, offset: 0 }),
   });
+  const organizers = listResults(organizersQuery.data ?? []);
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-12">
+    <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
       <DeskHeader
         eyebrow="Administrator"
         title="Organizer requests"
         description="Approve a host before they can publish events or sell tickets."
         actions={<DeskLink href="/admin">Dashboard</DeskLink>}
       />
-      <div className="mt-8 rounded-3xl border border-white/10 bg-white/5 p-5">
-        <OrganizerApprovalTable initial={listResults(organizersQuery.data ?? [])} />
-      </div>
+
+      {organizersQuery.isLoading ? (
+        <p className="mt-10 text-sm text-white/55">Loading requests...</p>
+      ) : organizers.length === 0 ? (
+        <div className="mt-10 rounded-[1.5rem] border border-dashed border-white/15 bg-[#1A1D24]/60 px-6 py-14 text-center">
+          <p className="text-lg font-semibold">No pending hosts</p>
+          <p className="mt-2 text-sm text-white/55">
+            New organizer registrations will land here for review.
+          </p>
+        </div>
+      ) : (
+        <div className="mt-10 overflow-hidden rounded-[1.5rem] border border-white/10 bg-[#1A1D24] p-5 md:p-6">
+          <OrganizerApprovalTable initial={organizers} />
+        </div>
+      )}
     </main>
   );
 }

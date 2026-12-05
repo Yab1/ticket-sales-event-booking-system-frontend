@@ -13,6 +13,12 @@ describe("hasPermission", () => {
     expect(hasPermission(["admin"], "admin:view")).toBe(true);
   });
 
+  it("keeps POS and scanner desks on staff roles only", () => {
+    expect(hasPermission(["administrator"], "pos:view")).toBe(false);
+    expect(hasPermission(["pos"], "pos:view")).toBe(true);
+    expect(hasPermission(["scanner"], "scanner:view")).toBe(true);
+  });
+
   it("denies a missing role list", () => {
     expect(hasPermission(undefined, "dashboard:view")).toBe(false);
   });

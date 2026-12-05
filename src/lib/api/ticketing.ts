@@ -80,6 +80,8 @@ export type StaffAccount = {
   id: string;
   user_id: string;
   organizer_id: string;
+  organizer_name: string;
+  organizer_reference_id: string;
   username: string;
   email: string;
   is_active: boolean;
