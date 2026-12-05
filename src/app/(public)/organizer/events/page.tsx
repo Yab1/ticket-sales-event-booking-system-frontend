@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 
 import { useQuery } from "@tanstack/react-query";
+import { ArrowUpRight } from "lucide-react";
 
 import { DeskHeader, DeskLink, StatusPill } from "@/components/desk/desk-ui";
 import { fetchEvents } from "@/lib/api/loaders";
@@ -38,7 +38,9 @@ export default function OrganizerEventsPage() {
       ) : events.length === 0 ? (
         <div className="mt-10 rounded-[1.5rem] border border-dashed border-white/15 bg-[#1A1D24]/60 px-6 py-14 text-center">
           <p className="text-lg font-semibold">No events yet</p>
-          <p className="mt-2 text-sm text-white/55">Start with a draft and one ticket type.</p>
+          <p className="mt-2 text-sm text-white/55">
+            Start with a draft and one ticket type.
+          </p>
           <div className="mt-6">
             <DeskLink href="/organizer/events/new" tone="solid">
               Create event

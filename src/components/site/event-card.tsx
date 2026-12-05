@@ -24,13 +24,20 @@ export function EventCard({
   const href = eventPath(event);
   const cover = mediaUrl(event.cover_image);
   const priceLabel =
-    fromPrice !== undefined && fromPrice !== null ? `From ${formatEtb(fromPrice)}` : "Tickets";
+    fromPrice !== undefined && fromPrice !== null
+      ? `From ${formatEtb(fromPrice)}`
+      : "Tickets";
 
   if (variant === "catalog") {
     return (
       <article className="group relative overflow-hidden rounded-[1.5rem] bg-[#1A1D24]">
         <Link href={href} className="block">
-          <div className={cn("relative aspect-[4/5] overflow-hidden", !cover && eventTone(event.id))}>
+          <div
+            className={cn(
+              "relative aspect-[4/5] overflow-hidden",
+              !cover && eventTone(event.id)
+            )}
+          >
             {cover ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -55,7 +62,9 @@ export function EventCard({
                 {formatDateOnly(event.starts_at)} · {event.venue}
               </p>
               <div className="flex items-center justify-between gap-3 pt-1">
-                <p className="text-sm font-semibold text-amber-300">{priceLabel}</p>
+                <p className="text-sm font-semibold text-amber-300">
+                  {priceLabel}
+                </p>
                 <span className="inline-flex h-8 items-center rounded-full bg-white px-3 text-xs font-semibold text-black transition group-hover:bg-amber-300">
                   {isSoldOut ? "View" : "Get tickets"}
                 </span>
@@ -70,7 +79,12 @@ export function EventCard({
   return (
     <article className="group flex flex-col">
       <Link href={href} className="block overflow-hidden rounded-2xl">
-        <div className={cn("relative aspect-[3/4] overflow-hidden", !cover && eventTone(event.id))}>
+        <div
+          className={cn(
+            "relative aspect-[3/4] overflow-hidden",
+            !cover && eventTone(event.id)
+          )}
+        >
           {cover ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img

@@ -8,22 +8,22 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { DeskPanel, DeskTable, StatusPill } from "@/components/desk/desk-ui";
-import { api, ApiError } from "@/lib/api/client";
+import { ApiError, api } from "@/lib/api/client";
+import { endpoints } from "@/lib/api/endpoints";
 import {
   fetchEvents,
   fetchOrganizers,
-  fetchPlatformSettings,
   fetchPayoutAccounts,
+  fetchPlatformSettings,
   fetchTicketTypes,
 } from "@/lib/api/loaders";
 import {
-  idempotencyKey,
-  listResults,
   type OrganizerProfile,
   type PayoutAccount,
   type PayoutRequest,
+  idempotencyKey,
+  listResults,
 } from "@/lib/api/ticketing";
-import { endpoints } from "@/lib/api/endpoints";
 import {
   type ApiEvent,
   type ApiTicketType,
@@ -57,20 +57,25 @@ export function OrganizerRegisterForm() {
         const form = new FormData(event.currentTarget);
         setLoading(true);
         try {
-          const profile = await api<OrganizerProfile>(endpoints.ticketing.organizerRegister, {
-            method: "POST",
-            body: {
-              username: String(form.get("username") ?? ""),
-              name: String(form.get("name") ?? ""),
-              email: String(form.get("email") ?? ""),
-              password: String(form.get("password") ?? ""),
-              phone_number: numberOrNull(form.get("phone_number")),
-            },
-          });
+          const profile = await api<OrganizerProfile>(
+            endpoints.ticketing.organizerRegister,
+            {
+              method: "POST",
+              body: {
+                username: String(form.get("username") ?? ""),
+                name: String(form.get("name") ?? ""),
+                email: String(form.get("email") ?? ""),
+                password: String(form.get("password") ?? ""),
+                phone_number: numberOrNull(form.get("phone_number")),
+              },
+            }
+          );
           setSent(profile);
           toast.success("Organizer request sent");
         } catch (error) {
-          toast.error(error instanceof ApiError ? error.message : "Request failed");
+          toast.error(
+            error instanceof ApiError ? error.message : "Request failed"
+          );
         } finally {
           setLoading(false);
         }
@@ -78,13 +83,27 @@ export function OrganizerRegisterForm() {
     >
       <Field label="Username" name="username" placeholder="demo_hall" />
       <Field label="Organizer name" name="name" placeholder="Demo Hall" />
-      <Field label="Email" name="email" type="email" placeholder="organizer@demo.test" />
+      <Field
+        label="Email"
+        name="email"
+        type="email"
+        placeholder="organizer@demo.test"
+      />
       <Field label="Phone" name="phone_number" placeholder="251911190002" />
-      <Field label="Password" name="password" type="password" placeholder="At least 8 characters" />
-      <Submit label={loading ? "Sending..." : "Request approval"} disabled={loading} />
+      <Field
+        label="Password"
+        name="password"
+        type="password"
+        placeholder="At least 8 characters"
+      />
+      <Submit
+        label={loading ? "Sending..." : "Request approval"}
+        disabled={loading}
+      />
       {sent ? (
         <p className="text-sm text-white/70">
-          Organizer profile created with status <span className="text-white">{sent.status}</span>.
+          Organizer profile created with status{" "}
+          <span className="text-white">{sent.status}</span>.
         </p>
       ) : null}
     </form>
@@ -133,7 +152,9 @@ export function OrganizerSettingsForm({
           await queryClient.invalidateQueries({ queryKey: ["session"] });
           toast.success("Organizer profile updated");
         } catch (error) {
-          toast.error(error instanceof ApiError ? error.message : "Update failed");
+          toast.error(
+            error instanceof ApiError ? error.message : "Update failed"
+          );
         } finally {
           setLoading(false);
         }
@@ -142,15 +163,23 @@ export function OrganizerSettingsForm({
       <div className="rounded-[1.25rem] border border-white/10 bg-black/20 px-4 py-3 sm:col-span-2">
         <dl className="grid gap-3 text-sm sm:grid-cols-3">
           <div>
-            <dt className="text-[11px] tracking-[0.14em] text-white/40 uppercase">Reference</dt>
-            <dd className="mt-1 font-medium text-amber-300/90">{organizer.reference_id}</dd>
+            <dt className="text-[11px] tracking-[0.14em] text-white/40 uppercase">
+              Reference
+            </dt>
+            <dd className="mt-1 font-medium text-amber-300/90">
+              {organizer.reference_id}
+            </dd>
           </div>
           <div>
-            <dt className="text-[11px] tracking-[0.14em] text-white/40 uppercase">Username</dt>
+            <dt className="text-[11px] tracking-[0.14em] text-white/40 uppercase">
+              Username
+            </dt>
             <dd className="mt-1 font-medium">{username}</dd>
           </div>
           <div>
-            <dt className="text-[11px] tracking-[0.14em] text-white/40 uppercase">Status</dt>
+            <dt className="text-[11px] tracking-[0.14em] text-white/40 uppercase">
+              Status
+            </dt>
             <dd className="mt-1">
               <StatusPill
                 label={organizer.status}
@@ -168,7 +197,11 @@ export function OrganizerSettingsForm({
       </div>
 
       <div className="sm:col-span-2">
-        <Field label="Organization name" name="name" defaultValue={organizer.name} />
+        <Field
+          label="Organization name"
+          name="name"
+          defaultValue={organizer.name}
+        />
       </div>
       <Field label="Email" name="email" type="email" defaultValue={email} />
       <Field
@@ -179,7 +212,10 @@ export function OrganizerSettingsForm({
         placeholder="251911190002"
       />
       <div className="sm:col-span-2">
-        <Submit label={loading ? "Saving..." : "Save profile"} disabled={loading} />
+        <Submit
+          label={loading ? "Saving..." : "Save profile"}
+          disabled={loading}
+        />
       </div>
     </form>
   );
@@ -236,7 +272,9 @@ export function CreateEventForm() {
               price: String(form.get("price") ?? ""),
               total_quantity: Number(form.get("quantity") ?? 0),
               sale_starts_at: toDateTime(
-                String(form.get("sale_start") ?? String(form.get("start") ?? "")),
+                String(
+                  form.get("sale_start") ?? String(form.get("start") ?? "")
+                ),
                 String(form.get("sale_start_time") ?? "08:00")
               ),
               sale_ends_at: toDateTime(
@@ -260,7 +298,9 @@ export function CreateEventForm() {
           toast.success("Event draft created");
           router.push(organizerEventPath(created));
         } catch (error) {
-          toast.error(error instanceof ApiError ? error.message : "Event creation failed");
+          toast.error(
+            error instanceof ApiError ? error.message : "Event creation failed"
+          );
         } finally {
           setLoading(false);
         }
@@ -302,8 +342,8 @@ export function CreateEventForm() {
                 <StatusPill label="draft" tone="warn" />
               </div>
               <p className="mt-3 text-sm leading-relaxed text-white/65">
-                Saves as a private draft. Add more ticket types and publish from the manage
-                page when you are ready.
+                Saves as a private draft. Add more ticket types and publish from
+                the manage page when you are ready.
               </p>
             </div>
           </div>
@@ -312,7 +352,11 @@ export function CreateEventForm() {
         <DeskPanel title="Event details">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <Field label="Event name" name="title" placeholder="Addis Jazz Night" />
+              <Field
+                label="Event name"
+                name="title"
+                placeholder="Addis Jazz Night"
+              />
             </div>
             <label className="block text-sm">
               <span className="text-white/55">Category</span>
@@ -330,16 +374,26 @@ export function CreateEventForm() {
             </label>
             <Field label="Venue" name="venue" placeholder="Demo Hall" />
             <Field label="Start date" name="start" type="date" />
-            <Field label="Start time" name="start_time" type="time" defaultValue="19:00" />
+            <Field
+              label="Start time"
+              name="start_time"
+              type="time"
+              defaultValue="19:00"
+            />
             <Field label="End date" name="end" type="date" />
-            <Field label="End time" name="end_time" type="time" defaultValue="22:00" />
+            <Field
+              label="End time"
+              name="end_time"
+              type="time"
+              defaultValue="22:00"
+            />
             <label className="block text-sm sm:col-span-2">
               <span className="text-white/55">Description</span>
               <textarea
                 name="description"
                 rows={5}
                 required
-                className="mt-2 w-full rounded-2xl border border-white/15 bg-black px-3 py-3 outline-none transition focus:border-amber-300/50"
+                className="mt-2 w-full rounded-2xl border border-white/15 bg-black px-3 py-3 transition outline-none focus:border-amber-300/50"
                 placeholder="What the night is."
               />
             </label>
@@ -350,14 +404,29 @@ export function CreateEventForm() {
       <div className="mt-6">
         <DeskPanel title="First ticket type">
           <p className="mb-4 text-sm text-white/55">
-            Start with one type. You can add VIP, early bird, and more after the draft is
-            saved.
+            Start with one type. You can add VIP, early bird, and more after the
+            draft is saved.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Name" name="ticket_name" placeholder="Regular" />
-            <Field label="Price (ETB)" name="price" type="number" placeholder="500" />
-            <Field label="Total quantity" name="quantity" type="number" placeholder="100" />
-            <Field label="Max per purchase" name="max" type="number" defaultValue="4" />
+            <Field
+              label="Price (ETB)"
+              name="price"
+              type="number"
+              placeholder="500"
+            />
+            <Field
+              label="Total quantity"
+              name="quantity"
+              type="number"
+              placeholder="100"
+            />
+            <Field
+              label="Max per purchase"
+              name="max"
+              type="number"
+              defaultValue="4"
+            />
             <Field label="Sale start date" name="sale_start" type="date" />
             <Field
               label="Sale start time"
@@ -377,7 +446,10 @@ export function CreateEventForm() {
       </div>
 
       <div className="mt-6">
-        <Submit label={loading ? "Saving draft..." : "Save draft"} disabled={loading} />
+        <Submit
+          label={loading ? "Saving draft..." : "Save draft"}
+          disabled={loading}
+        />
       </div>
     </form>
   );
@@ -417,11 +489,17 @@ export function EditEventForm({ event }: { event: ApiEvent }) {
             },
           });
           await queryClient.invalidateQueries({ queryKey: ["events"] });
-          await queryClient.invalidateQueries({ queryKey: ["event", event.reference_id] });
-          await queryClient.invalidateQueries({ queryKey: ["event", event.id] });
+          await queryClient.invalidateQueries({
+            queryKey: ["event", event.reference_id],
+          });
+          await queryClient.invalidateQueries({
+            queryKey: ["event", event.id],
+          });
           toast.success("Event updated");
         } catch (error) {
-          toast.error(error instanceof ApiError ? error.message : "Update failed");
+          toast.error(
+            error instanceof ApiError ? error.message : "Update failed"
+          );
         } finally {
           setLoading(false);
         }
@@ -450,7 +528,12 @@ export function EditEventForm({ event }: { event: ApiEvent }) {
           ))}
         </select>
       </label>
-      <Field label="Venue" name="venue" defaultValue={event.venue} disabled={locked} />
+      <Field
+        label="Venue"
+        name="venue"
+        defaultValue={event.venue}
+        disabled={locked}
+      />
       <Field
         label="Start date"
         name="start"
@@ -486,12 +569,15 @@ export function EditEventForm({ event }: { event: ApiEvent }) {
           rows={5}
           disabled={locked}
           defaultValue={event.description}
-          className="mt-2 w-full rounded-2xl border border-white/15 bg-black px-3 py-3 outline-none transition focus:border-amber-300/50 disabled:opacity-50"
+          className="mt-2 w-full rounded-2xl border border-white/15 bg-black px-3 py-3 transition outline-none focus:border-amber-300/50 disabled:opacity-50"
         />
       </label>
       {!locked ? (
         <div className="sm:col-span-2">
-          <Submit label={loading ? "Saving..." : "Save changes"} disabled={loading} />
+          <Submit
+            label={loading ? "Saving..." : "Save changes"}
+            disabled={loading}
+          />
         </div>
       ) : (
         <p className="text-sm text-white/55 sm:col-span-2">
@@ -528,7 +614,9 @@ export function TicketTypesEditor({
   }, [locked, selectedId, tickets]);
 
   async function refreshTickets() {
-    await queryClient.invalidateQueries({ queryKey: ["ticket-types", event.id] });
+    await queryClient.invalidateQueries({
+      queryKey: ["ticket-types", event.id],
+    });
   }
 
   return (
@@ -556,7 +644,8 @@ export function TicketTypesEditor({
                     <div className="min-w-0">
                       <p className="truncate font-medium">{ticket.name}</p>
                       <p className="mt-1 text-xs text-white/45">
-                        {remainingTickets(ticket)} left · {ticket.quantity_sold} sold
+                        {remainingTickets(ticket)} left · {ticket.quantity_sold}{" "}
+                        sold
                       </p>
                     </div>
                     <p className="shrink-0 text-sm font-semibold text-amber-300">
@@ -573,7 +662,7 @@ export function TicketTypesEditor({
           <button
             type="button"
             onClick={() => setSelectedId("new")}
-            className={`flex h-11 w-full items-center justify-center rounded-full border text-sm font-semibold leading-none transition ${
+            className={`flex h-11 w-full items-center justify-center rounded-full border text-sm leading-none font-semibold transition ${
               selectedId === "new"
                 ? "border-amber-300 bg-amber-300 text-black"
                 : "border-white/15 text-white/80 hover:border-amber-300/50 hover:bg-amber-300 hover:text-black"
@@ -594,30 +683,35 @@ export function TicketTypesEditor({
               const form = new FormData(formEvent.currentTarget);
               setSaving(true);
               try {
-                const created = await api<{ id: string }>(endpoints.ticketing.ticketTypeCreate, {
-                  method: "POST",
-                  body: {
-                    event_id: event.id,
-                    name: String(form.get("name") ?? ""),
-                    price: String(form.get("price") ?? ""),
-                    total_quantity: Number(form.get("quantity") ?? 0),
-                    max_per_purchase: Number(form.get("max") ?? 1),
-                    sale_starts_at: toDateTime(
-                      String(form.get("sale_start") ?? ""),
-                      String(form.get("sale_start_time") ?? "08:00")
-                    ),
-                    sale_ends_at: toDateTime(
-                      String(form.get("sale_end") ?? ""),
-                      String(form.get("sale_end_time") ?? "18:00")
-                    ),
-                  },
-                });
+                const created = await api<{ id: string }>(
+                  endpoints.ticketing.ticketTypeCreate,
+                  {
+                    method: "POST",
+                    body: {
+                      event_id: event.id,
+                      name: String(form.get("name") ?? ""),
+                      price: String(form.get("price") ?? ""),
+                      total_quantity: Number(form.get("quantity") ?? 0),
+                      max_per_purchase: Number(form.get("max") ?? 1),
+                      sale_starts_at: toDateTime(
+                        String(form.get("sale_start") ?? ""),
+                        String(form.get("sale_start_time") ?? "08:00")
+                      ),
+                      sale_ends_at: toDateTime(
+                        String(form.get("sale_end") ?? ""),
+                        String(form.get("sale_end_time") ?? "18:00")
+                      ),
+                    },
+                  }
+                );
                 await refreshTickets();
                 setSelectedId(created.id);
                 toast.success("Ticket type added");
               } catch (error) {
                 toast.error(
-                  error instanceof ApiError ? error.message : "Could not add ticket type"
+                  error instanceof ApiError
+                    ? error.message
+                    : "Could not add ticket type"
                 );
               } finally {
                 setSaving(false);
@@ -626,9 +720,24 @@ export function TicketTypesEditor({
           >
             <p className="text-sm font-medium sm:col-span-2">New ticket type</p>
             <Field label="Name" name="name" placeholder="VIP" />
-            <Field label="Price (ETB)" name="price" type="number" placeholder="1500" />
-            <Field label="Total quantity" name="quantity" type="number" placeholder="50" />
-            <Field label="Max per purchase" name="max" type="number" defaultValue="4" />
+            <Field
+              label="Price (ETB)"
+              name="price"
+              type="number"
+              placeholder="1500"
+            />
+            <Field
+              label="Total quantity"
+              name="quantity"
+              type="number"
+              placeholder="50"
+            />
+            <Field
+              label="Max per purchase"
+              name="max"
+              type="number"
+              defaultValue="4"
+            />
             <Field
               label="Sale start date"
               name="sale_start"
@@ -657,7 +766,7 @@ export function TicketTypesEditor({
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex h-11 w-full items-center justify-center rounded-full bg-amber-300 px-5 text-sm font-semibold leading-none text-black transition hover:bg-white disabled:opacity-40"
+                className="inline-flex h-11 w-full items-center justify-center rounded-full bg-amber-300 px-5 text-sm leading-none font-semibold text-black transition hover:bg-white disabled:opacity-40"
               >
                 {saving ? "Adding..." : "Create ticket type"}
               </button>
@@ -696,7 +805,9 @@ export function TicketTypesEditor({
                 toast.success("Ticket type updated");
               } catch (error) {
                 toast.error(
-                  error instanceof ApiError ? error.message : "Ticket update failed"
+                  error instanceof ApiError
+                    ? error.message
+                    : "Ticket update failed"
                 );
               } finally {
                 setSaving(false);
@@ -706,10 +817,16 @@ export function TicketTypesEditor({
             <div className="flex items-center justify-between gap-3 sm:col-span-2">
               <p className="text-sm font-medium">Edit {selected.name}</p>
               <p className="text-xs text-white/45">
-                {remainingTickets(selected)} left · {selected.quantity_sold} sold
+                {remainingTickets(selected)} left · {selected.quantity_sold}{" "}
+                sold
               </p>
             </div>
-            <Field label="Name" name="name" defaultValue={selected.name} disabled={locked} />
+            <Field
+              label="Name"
+              name="name"
+              defaultValue={selected.name}
+              disabled={locked}
+            />
             <Field
               label="Price (ETB)"
               name="price"
@@ -764,7 +881,7 @@ export function TicketTypesEditor({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex h-11 w-full items-center justify-center rounded-full bg-amber-300 px-5 text-sm font-semibold leading-none text-black transition hover:bg-white disabled:opacity-40"
+                  className="inline-flex h-11 w-full items-center justify-center rounded-full bg-amber-300 px-5 text-sm leading-none font-semibold text-black transition hover:bg-white disabled:opacity-40"
                 >
                   {saving ? "Saving..." : "Save ticket type"}
                 </button>
@@ -811,7 +928,9 @@ export function CoverImageForm({
         )}
       </div>
       {locked ? (
-        <p className="text-sm text-white/55">Cover cannot be changed on a cancelled event.</p>
+        <p className="text-sm text-white/55">
+          Cover cannot be changed on a cancelled event.
+        </p>
       ) : (
         <form
           className="flex flex-col gap-3 sm:flex-row sm:items-center"
@@ -831,13 +950,21 @@ export function CoverImageForm({
                 method: "PATCH",
                 body,
               });
-              await queryClient.invalidateQueries({ queryKey: ["event", event.reference_id] });
-              await queryClient.invalidateQueries({ queryKey: ["event", event.id] });
+              await queryClient.invalidateQueries({
+                queryKey: ["event", event.reference_id],
+              });
+              await queryClient.invalidateQueries({
+                queryKey: ["event", event.id],
+              });
               await queryClient.invalidateQueries({ queryKey: ["events"] });
               toast.success("Cover image updated");
               formEvent.currentTarget.reset();
             } catch (error) {
-              toast.error(error instanceof ApiError ? error.message : "Cover update failed");
+              toast.error(
+                error instanceof ApiError
+                  ? error.message
+                  : "Cover update failed"
+              );
             } finally {
               setLoading(false);
             }
@@ -892,9 +1019,13 @@ export function ManageEventStatus({
       await queryClient.invalidateQueries({ queryKey: ["events"] });
       await queryClient.invalidateQueries({ queryKey: ["event", referenceId] });
       await queryClient.invalidateQueries({ queryKey: ["event", eventId] });
-      toast.success(action === "published" ? "Event published" : "Event cancelled");
+      toast.success(
+        action === "published" ? "Event published" : "Event cancelled"
+      );
     } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : "Status update failed");
+      toast.error(
+        error instanceof ApiError ? error.message : "Status update failed"
+      );
     } finally {
       setLoading(false);
     }
@@ -912,7 +1043,9 @@ export function ManageEventStatus({
   return (
     <div className="rounded-[1.25rem] border border-white/10 bg-black/25 p-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[11px] tracking-[0.16em] text-white/40 uppercase">Lifecycle</p>
+        <p className="text-[11px] tracking-[0.16em] text-white/40 uppercase">
+          Lifecycle
+        </p>
         <StatusPill label={current} tone={tone} />
       </div>
       <p className="mt-3 text-sm leading-relaxed text-white/65">{copy}</p>
@@ -922,7 +1055,7 @@ export function ManageEventStatus({
             type="button"
             disabled={loading}
             onClick={() => void run("published")}
-            className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-amber-300 px-5 text-sm font-semibold leading-none text-black transition hover:bg-white disabled:opacity-40"
+            className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-amber-300 px-5 text-sm leading-none font-semibold text-black transition hover:bg-white disabled:opacity-40"
           >
             {loading ? "Publishing..." : "Publish event"}
           </button>
@@ -932,7 +1065,7 @@ export function ManageEventStatus({
             type="button"
             disabled={loading}
             onClick={() => void run("cancelled")}
-            className={`inline-flex h-11 items-center justify-center rounded-full border border-white/15 px-5 text-sm font-semibold leading-none text-white/80 transition hover:border-rose-300/50 hover:text-rose-100 disabled:opacity-40 ${
+            className={`inline-flex h-11 items-center justify-center rounded-full border border-white/15 px-5 text-sm leading-none font-semibold text-white/80 transition hover:border-rose-300/50 hover:text-rose-100 disabled:opacity-40 ${
               current === "draft" ? "sm:flex-none" : "flex-1"
             }`}
           >
@@ -986,7 +1119,8 @@ export function TeamAccountForm() {
                 method: "POST",
                 body: {
                   event_id: eventId,
-                  [kind === "POS" ? "pos_account_id" : "scanner_account_id"]: account.id,
+                  [kind === "POS" ? "pos_account_id" : "scanner_account_id"]:
+                    account.id,
                 },
               }
             );
@@ -995,9 +1129,15 @@ export function TeamAccountForm() {
           toast.success(`${kind} account created`);
           event.currentTarget.reset();
           await queryClient.invalidateQueries({ queryKey: ["pos-accounts"] });
-          await queryClient.invalidateQueries({ queryKey: ["scanner-accounts"] });
+          await queryClient.invalidateQueries({
+            queryKey: ["scanner-accounts"],
+          });
         } catch (error) {
-          toast.error(error instanceof ApiError ? error.message : "Account creation failed");
+          toast.error(
+            error instanceof ApiError
+              ? error.message
+              : "Account creation failed"
+          );
         } finally {
           setLoading(false);
         }
@@ -1033,8 +1173,18 @@ export function TeamAccountForm() {
         type="email"
         placeholder={`${kind.toLowerCase()}@demo.test`}
       />
-      <Field label="Phone" name="phone_number" placeholder="251911190013" required={false} />
-      <Field label="Temporary password" name="password" type="password" placeholder="••••••••" />
+      <Field
+        label="Phone"
+        name="phone_number"
+        placeholder="251911190013"
+        required={false}
+      />
+      <Field
+        label="Temporary password"
+        name="password"
+        type="password"
+        placeholder="••••••••"
+      />
       <label className="block text-sm">
         <span className="text-white/55">Assign to event</span>
         <select
@@ -1051,20 +1201,29 @@ export function TeamAccountForm() {
         </select>
       </label>
       <Submit
-        label={loading ? "Saving..." : `Add ${kind === "POS" ? "POS" : "scanner"} account`}
+        label={
+          loading
+            ? "Saving..."
+            : `Add ${kind === "POS" ? "POS" : "scanner"} account`
+        }
         disabled={loading}
       />
     </form>
   );
 }
 
-export function PayoutAccountsEditor({ accounts }: { accounts: PayoutAccount[] }) {
+export function PayoutAccountsEditor({
+  accounts,
+}: {
+  accounts: PayoutAccount[];
+}) {
   const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | "new" | null>(
     accounts[0]?.id ?? "new"
   );
   const [saving, setSaving] = useState(false);
-  const selected = accounts.find((account) => account.id === selectedId) ?? null;
+  const selected =
+    accounts.find((account) => account.id === selectedId) ?? null;
 
   useEffect(() => {
     if (selectedId === "new") {
@@ -1103,7 +1262,9 @@ export function PayoutAccountsEditor({ accounts }: { accounts: PayoutAccount[] }
                     }`}
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-medium">{account.holder_name}</p>
+                      <p className="truncate font-medium">
+                        {account.holder_name}
+                      </p>
                       <p className="mt-1 truncate text-xs text-white/45">
                         {account.provider} · {account.account_number}
                       </p>
@@ -1121,7 +1282,7 @@ export function PayoutAccountsEditor({ accounts }: { accounts: PayoutAccount[] }
         <button
           type="button"
           onClick={() => setSelectedId("new")}
-          className={`flex h-11 w-full items-center justify-center rounded-full border text-sm font-semibold leading-none transition ${
+          className={`flex h-11 w-full items-center justify-center rounded-full border text-sm leading-none font-semibold transition ${
             selectedId === "new"
               ? "border-amber-300 bg-amber-300 text-black"
               : "border-white/15 text-white/80 hover:border-amber-300/50 hover:bg-amber-300 hover:text-black"
@@ -1141,20 +1302,25 @@ export function PayoutAccountsEditor({ accounts }: { accounts: PayoutAccount[] }
               const form = new FormData(formEvent.currentTarget);
               setSaving(true);
               try {
-                const created = await api<{ id: string }>(endpoints.ticketing.payoutAccountCreate, {
-                  method: "POST",
-                  body: {
-                    holder_name: String(form.get("holder_name") ?? ""),
-                    provider: String(form.get("provider") ?? ""),
-                    account_number: String(form.get("account_number") ?? ""),
-                  },
-                });
+                const created = await api<{ id: string }>(
+                  endpoints.ticketing.payoutAccountCreate,
+                  {
+                    method: "POST",
+                    body: {
+                      holder_name: String(form.get("holder_name") ?? ""),
+                      provider: String(form.get("provider") ?? ""),
+                      account_number: String(form.get("account_number") ?? ""),
+                    },
+                  }
+                );
                 await refreshAccounts();
                 setSelectedId(created.id);
                 toast.success("Payout account added");
               } catch (error) {
                 toast.error(
-                  error instanceof ApiError ? error.message : "Could not add payout account"
+                  error instanceof ApiError
+                    ? error.message
+                    : "Could not add payout account"
                 );
               } finally {
                 setSaving(false);
@@ -1162,13 +1328,21 @@ export function PayoutAccountsEditor({ accounts }: { accounts: PayoutAccount[] }
             }}
           >
             <p className="text-sm font-medium">New payout account</p>
-            <Field label="Account holder" name="holder_name" placeholder="Demo Hall" />
+            <Field
+              label="Account holder"
+              name="holder_name"
+              placeholder="Demo Hall"
+            />
             <Field label="Provider" name="provider" placeholder="CBE" />
-            <Field label="Account number" name="account_number" placeholder="1000123456789" />
+            <Field
+              label="Account number"
+              name="account_number"
+              placeholder="1000123456789"
+            />
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex h-11 w-full items-center justify-center rounded-full bg-amber-300 px-5 text-sm font-semibold leading-none text-black transition hover:bg-white disabled:opacity-40"
+              className="inline-flex h-11 w-full items-center justify-center rounded-full bg-amber-300 px-5 text-sm leading-none font-semibold text-black transition hover:bg-white disabled:opacity-40"
             >
               {saving ? "Saving..." : "Create account"}
             </button>
@@ -1182,20 +1356,25 @@ export function PayoutAccountsEditor({ accounts }: { accounts: PayoutAccount[] }
               const form = new FormData(formEvent.currentTarget);
               setSaving(true);
               try {
-                await api(endpoints.ticketing.payoutAccountUpdate(selected.id), {
-                  method: "PATCH",
-                  body: {
-                    holder_name: String(form.get("holder_name") ?? ""),
-                    provider: String(form.get("provider") ?? ""),
-                    account_number: String(form.get("account_number") ?? ""),
-                    is_active: form.get("is_active") === "on",
-                  },
-                });
+                await api(
+                  endpoints.ticketing.payoutAccountUpdate(selected.id),
+                  {
+                    method: "PATCH",
+                    body: {
+                      holder_name: String(form.get("holder_name") ?? ""),
+                      provider: String(form.get("provider") ?? ""),
+                      account_number: String(form.get("account_number") ?? ""),
+                      is_active: form.get("is_active") === "on",
+                    },
+                  }
+                );
                 await refreshAccounts();
                 toast.success("Payout account updated");
               } catch (error) {
                 toast.error(
-                  error instanceof ApiError ? error.message : "Could not update payout account"
+                  error instanceof ApiError
+                    ? error.message
+                    : "Could not update payout account"
                 );
               } finally {
                 setSaving(false);
@@ -1208,7 +1387,11 @@ export function PayoutAccountsEditor({ accounts }: { accounts: PayoutAccount[] }
               name="holder_name"
               defaultValue={selected.holder_name}
             />
-            <Field label="Provider" name="provider" defaultValue={selected.provider} />
+            <Field
+              label="Provider"
+              name="provider"
+              defaultValue={selected.provider}
+            />
             <Field
               label="Account number"
               name="account_number"
@@ -1226,13 +1409,15 @@ export function PayoutAccountsEditor({ accounts }: { accounts: PayoutAccount[] }
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex h-11 w-full items-center justify-center rounded-full bg-amber-300 px-5 text-sm font-semibold leading-none text-black transition hover:bg-white disabled:opacity-40"
+              className="inline-flex h-11 w-full items-center justify-center rounded-full bg-amber-300 px-5 text-sm leading-none font-semibold text-black transition hover:bg-white disabled:opacity-40"
             >
               {saving ? "Saving..." : "Save account"}
             </button>
           </form>
         ) : (
-          <p className="py-10 text-center text-sm text-white/55">Select an account to edit.</p>
+          <p className="py-10 text-center text-sm text-white/55">
+            Select an account to edit.
+          </p>
         )}
       </div>
     </div>
@@ -1247,7 +1432,9 @@ export function PayoutRequestForm({ available }: { available: string }) {
     queryKey: ["payout-accounts"],
     queryFn: fetchPayoutAccounts,
   });
-  const accounts = listResults(accountsQuery.data ?? []).filter((account) => account.is_active);
+  const accounts = listResults(accountsQuery.data ?? []).filter(
+    (account) => account.is_active
+  );
 
   if (accountsQuery.isLoading) {
     return <p className="text-sm text-white/55">Loading payout accounts...</p>;
@@ -1282,7 +1469,9 @@ export function PayoutRequestForm({ available }: { available: string }) {
           await queryClient.invalidateQueries({ queryKey: ["balance"] });
           toast.success("Payout request submitted");
         } catch (error) {
-          toast.error(error instanceof ApiError ? error.message : "Payout request failed");
+          toast.error(
+            error instanceof ApiError ? error.message : "Payout request failed"
+          );
         } finally {
           setLoading(false);
         }
@@ -1298,16 +1487,29 @@ export function PayoutRequestForm({ available }: { available: string }) {
         >
           {accounts.map((account) => (
             <option key={account.id} value={account.id}>
-              {account.holder_name} · {account.provider} · {account.account_number}
+              {account.holder_name} · {account.provider} ·{" "}
+              {account.account_number}
             </option>
           ))}
         </select>
       </label>
-      <Field label="Amount (ETB)" name="amount" type="text" placeholder={available} />
-      <p className="text-sm text-white/60">Available balance {formatEtb(available)}.</p>
-      <Submit label={loading ? "Submitting..." : "Submit payout request"} disabled={loading} />
+      <Field
+        label="Amount (ETB)"
+        name="amount"
+        type="text"
+        placeholder={available}
+      />
+      <p className="text-sm text-white/60">
+        Available balance {formatEtb(available)}.
+      </p>
+      <Submit
+        label={loading ? "Submitting..." : "Submit payout request"}
+        disabled={loading}
+      />
       {sent ? (
-        <p className="text-sm text-white/70">Payout request created as pending.</p>
+        <p className="text-sm text-white/70">
+          Payout request created as pending.
+        </p>
       ) : null}
     </form>
   );
@@ -1340,19 +1542,25 @@ export function CheckoutForm({
   async function runCheckout(outcome: "succeeded" | "failed") {
     setLoading(true);
     try {
-      const booking = await api<{ id: string }>(endpoints.ticketing.bookingCreate, {
-        method: "POST",
-        headers: { "Idempotency-Key": idempotencyKey("booking") },
-        body: {
-          event_id: eventId,
-          items: [{ ticket_type_id: ticketId, quantity }],
-        },
-      });
+      const booking = await api<{ id: string }>(
+        endpoints.ticketing.bookingCreate,
+        {
+          method: "POST",
+          headers: { "Idempotency-Key": idempotencyKey("booking") },
+          body: {
+            event_id: eventId,
+            items: [{ ticket_type_id: ticketId, quantity }],
+          },
+        }
+      );
       setBookingId(booking.id);
 
-      const payment = await api<{ id: string }>(endpoints.ticketing.bookingPaymentCreate(booking.id), {
-        method: "POST",
-      });
+      const payment = await api<{ id: string }>(
+        endpoints.ticketing.bookingPaymentCreate(booking.id),
+        {
+          method: "POST",
+        }
+      );
 
       await api(endpoints.ticketing.paymentSimulate(payment.id), {
         method: "POST",
@@ -1361,9 +1569,13 @@ export function CheckoutForm({
       await queryClient.invalidateQueries({ queryKey: ["bookings"] });
       await queryClient.invalidateQueries({ queryKey: ["tickets"] });
       setState(outcome === "succeeded" ? "success" : "failed");
-      toast.success(outcome === "succeeded" ? "Payment confirmed" : "Payment failed");
+      toast.success(
+        outcome === "succeeded" ? "Payment confirmed" : "Payment failed"
+      );
     } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : "Checkout failed");
+      toast.error(
+        error instanceof ApiError ? error.message : "Checkout failed"
+      );
     } finally {
       setLoading(false);
     }
@@ -1420,12 +1632,17 @@ export function CheckoutForm({
       {state === "failed" ? (
         <div className="rounded-2xl border border-white/20 px-4 py-3 text-sm">
           Payment failed.{" "}
-          <button type="button" className="underline" onClick={() => router.push(nextPath)}>
+          <button
+            type="button"
+            className="underline"
+            onClick={() => router.push(nextPath)}
+          >
             Try again
           </button>
           {bookingId ? (
             <>
-              {" "}or{" "}
+              {" "}
+              or{" "}
               <Link href={`/bookings/${bookingId}`} className="underline">
                 open booking
               </Link>
@@ -1434,7 +1651,9 @@ export function CheckoutForm({
         </div>
       ) : null}
       {state === "idle" && !loading ? (
-        <p className="text-sm text-white/60">Online payment is simulated. No gateway is used.</p>
+        <p className="text-sm text-white/60">
+          Online payment is simulated. No gateway is used.
+        </p>
       ) : null}
     </div>
   );
@@ -1449,7 +1668,8 @@ export function PosSaleForm() {
   const events = listResults(eventsQuery.data ?? []);
   const [eventId, setEventId] = useState("");
   const resolvedEventId = eventId || events[0]?.id || "";
-  const selectedEvent = events.find((item) => item.id === resolvedEventId) ?? events[0];
+  const selectedEvent =
+    events.find((item) => item.id === resolvedEventId) ?? events[0];
   const ticketTypesQuery = useQuery({
     queryKey: ["ticket-types", resolvedEventId],
     queryFn: () => fetchTicketTypes(resolvedEventId),
@@ -1471,7 +1691,8 @@ export function PosSaleForm() {
       <div className="rounded-[1.25rem] border border-dashed border-white/15 px-5 py-10 text-center">
         <p className="text-lg font-semibold">No events assigned</p>
         <p className="mt-2 text-sm text-white/55">
-          Ask the organizer to assign this POS login to a published event on the team page.
+          Ask the organizer to assign this POS login to a published event on the
+          team page.
         </p>
       </div>
     );
@@ -1488,22 +1709,29 @@ export function PosSaleForm() {
         const form = new FormData(formEvent.currentTarget);
         setLoading(true);
         try {
-          const sale = await api<{ reference_id: string }>(endpoints.ticketing.posSaleCreate, {
-            method: "POST",
-            headers: { "Idempotency-Key": idempotencyKey("pos-sale") },
-            body: {
-              event_id: resolvedEventId,
-              buyer_name: String(form.get("buyer_name") ?? ""),
-              buyer_phone: String(form.get("buyer_phone") ?? ""),
-              items: [{ ticket_type_id: ticket.id, quantity }],
-            },
-          });
+          const sale = await api<{ reference_id: string }>(
+            endpoints.ticketing.posSaleCreate,
+            {
+              method: "POST",
+              headers: { "Idempotency-Key": idempotencyKey("pos-sale") },
+              body: {
+                event_id: resolvedEventId,
+                buyer_name: String(form.get("buyer_name") ?? ""),
+                buyer_phone: String(form.get("buyer_phone") ?? ""),
+                items: [{ ticket_type_id: ticket.id, quantity }],
+              },
+            }
+          );
           setSaleRef(sale.reference_id);
           await queryClient.invalidateQueries({ queryKey: ["pos-sales"] });
-          await queryClient.invalidateQueries({ queryKey: ["ticket-types", resolvedEventId] });
+          await queryClient.invalidateQueries({
+            queryKey: ["ticket-types", resolvedEventId],
+          });
           toast.success("Cash sale recorded");
         } catch (error) {
-          toast.error(error instanceof ApiError ? error.message : "POS sale failed");
+          toast.error(
+            error instanceof ApiError ? error.message : "POS sale failed"
+          );
         } finally {
           setLoading(false);
         }
@@ -1542,7 +1770,8 @@ export function PosSaleForm() {
           >
             {tickets.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.name} · {formatEtb(item.price)} · {remainingTickets(item)} left
+                {item.name} · {formatEtb(item.price)} · {remainingTickets(item)}{" "}
+                left
               </option>
             ))}
           </select>
@@ -1575,14 +1804,22 @@ export function PosSaleForm() {
 
       <div className="space-y-4">
         <div className="rounded-[1.25rem] border border-white/10 bg-black/25 p-5">
-          <p className="text-[11px] tracking-[0.16em] text-white/40 uppercase">Order</p>
+          <p className="text-[11px] tracking-[0.16em] text-white/40 uppercase">
+            Order
+          </p>
           <p className="mt-3 text-lg font-semibold">{selectedEvent?.title}</p>
           <p className="mt-1 text-sm text-white/55">
             {quantity} × {ticket.name}
           </p>
-          <p className="mt-1 text-xs text-white/45">{left} tickets left on this type</p>
-          <p className="mt-6 text-3xl font-bold text-amber-300">{formatEtb(total)}</p>
-          <p className="mt-2 text-sm text-white/50">Cash only. Tickets issue as soon as you confirm.</p>
+          <p className="mt-1 text-xs text-white/45">
+            {left} tickets left on this type
+          </p>
+          <p className="mt-6 text-3xl font-bold text-amber-300">
+            {formatEtb(total)}
+          </p>
+          <p className="mt-2 text-sm text-white/50">
+            Cash only. Tickets issue as soon as you confirm.
+          </p>
         </div>
         <Submit
           label={loading ? "Recording..." : `Take cash · ${formatEtb(total)}`}
@@ -1590,10 +1827,15 @@ export function PosSaleForm() {
         />
         {saleRef ? (
           <div className="rounded-[1.25rem] border border-amber-300/30 bg-amber-300/10 px-4 py-3">
-            <p className="text-sm font-semibold text-amber-200">Sale recorded</p>
+            <p className="text-sm font-semibold text-amber-200">
+              Sale recorded
+            </p>
             <p className="mt-1 text-sm text-white/60">
               Booking <span className="text-amber-300">{saleRef}</span>.{" "}
-              <Link href="/pos/sales" className="text-amber-300 hover:underline">
+              <Link
+                href="/pos/sales"
+                className="text-amber-300 hover:underline"
+              >
                 View sales
               </Link>
             </p>
@@ -1616,7 +1858,9 @@ export function PosSaleForm() {
 
 export function ScanForm() {
   const [code, setCode] = useState("");
-  const [result, setResult] = useState<"idle" | "valid" | "used" | "unknown">("idle");
+  const [result, setResult] = useState<"idle" | "valid" | "used" | "unknown">(
+    "idle"
+  );
   const [loading, setLoading] = useState(false);
 
   return (
@@ -1636,7 +1880,11 @@ export function ScanForm() {
           if (error instanceof ApiError && error.status === 409) {
             setResult("used");
           } else {
-            toast.error(error instanceof ApiError ? error.message : "Ticket validation failed");
+            toast.error(
+              error instanceof ApiError
+                ? error.message
+                : "Ticket validation failed"
+            );
             setResult("unknown");
           }
         } finally {
@@ -1645,8 +1893,8 @@ export function ScanForm() {
       }}
     >
       <p className="text-sm text-white/55">
-        Prefer the phone camera: open the ticket QR and it lands on the check-in page. Use this
-        field when you need to type a token or ticket number.
+        Prefer the phone camera: open the ticket QR and it lands on the check-in
+        page. Use this field when you need to type a token or ticket number.
       </p>
       <Field
         label="QR token or ticket reference"
@@ -1658,22 +1906,30 @@ export function ScanForm() {
         }}
         placeholder="Paste token or TKT-..."
       />
-      <Submit label={loading ? "Checking..." : "Check in"} disabled={loading || !code.trim()} />
+      <Submit
+        label={loading ? "Checking..." : "Check in"}
+        disabled={loading || !code.trim()}
+      />
       {result === "valid" ? (
         <div className="rounded-[1.25rem] border border-amber-300/30 bg-amber-300/10 px-4 py-3">
-          <p className="text-sm font-semibold text-amber-200">Ticket accepted</p>
+          <p className="text-sm font-semibold text-amber-200">
+            Ticket accepted
+          </p>
           <p className="mt-1 text-sm text-white/60">Guest is checked in.</p>
         </div>
       ) : null}
       {result === "used" ? (
         <div className="rounded-[1.25rem] border border-rose-300/30 bg-rose-300/10 px-4 py-3">
           <p className="text-sm font-semibold text-rose-100">Already used</p>
-          <p className="mt-1 text-sm text-white/60">This pass was checked in earlier.</p>
+          <p className="mt-1 text-sm text-white/60">
+            This pass was checked in earlier.
+          </p>
         </div>
       ) : null}
       {result === "unknown" ? (
         <div className="rounded-[1.25rem] border border-white/15 px-4 py-3 text-sm text-white/60">
-          Could not validate that code. Try again with the QR token or ticket reference.
+          Could not validate that code. Try again with the QR token or ticket
+          reference.
         </div>
       ) : null}
     </form>
@@ -1696,7 +1952,9 @@ export function PayoutTable({ initial = [] }: { initial?: PayoutRequest[] }) {
           <p className="font-medium text-amber-300/90">{row.reference_id}</p>
           <p className="text-xs text-white/45">
             {row.organizer_name}
-            {row.organizer_reference_id ? ` · ${row.organizer_reference_id}` : ""}
+            {row.organizer_reference_id
+              ? ` · ${row.organizer_reference_id}`
+              : ""}
           </p>
         </div>,
         <span key={`${row.id}-amount`} className="font-semibold text-amber-300">
@@ -1707,7 +1965,11 @@ export function PayoutTable({ initial = [] }: { initial?: PayoutRequest[] }) {
           key={`${row.id}-status`}
           label={row.status}
           tone={
-            row.status === "approved" ? "good" : row.status === "rejected" ? "bad" : "warn"
+            row.status === "approved"
+              ? "good"
+              : row.status === "rejected"
+                ? "bad"
+                : "warn"
           }
         />,
         row.status === "pending" ? (
@@ -1726,7 +1988,11 @@ export function PayoutTable({ initial = [] }: { initial?: PayoutRequest[] }) {
                   );
                   toast.success("Payout approved");
                 } catch (error) {
-                  toast.error(error instanceof ApiError ? error.message : "Approval failed");
+                  toast.error(
+                    error instanceof ApiError
+                      ? error.message
+                      : "Approval failed"
+                  );
                 }
               }}
             >
@@ -1746,7 +2012,11 @@ export function PayoutTable({ initial = [] }: { initial?: PayoutRequest[] }) {
                   );
                   toast.success("Payout rejected");
                 } catch (error) {
-                  toast.error(error instanceof ApiError ? error.message : "Rejection failed");
+                  toast.error(
+                    error instanceof ApiError
+                      ? error.message
+                      : "Rejection failed"
+                  );
                 }
               }}
             >
@@ -1761,7 +2031,11 @@ export function PayoutTable({ initial = [] }: { initial?: PayoutRequest[] }) {
   );
 }
 
-export function OrganizerApprovalTable({ initial = [] }: { initial?: OrganizerProfile[] }) {
+export function OrganizerApprovalTable({
+  initial = [],
+}: {
+  initial?: OrganizerProfile[];
+}) {
   const [rows, setRows] = useState(initial);
 
   useEffect(() => {
@@ -1782,7 +2056,11 @@ export function OrganizerApprovalTable({ initial = [] }: { initial?: OrganizerPr
           key={`${row.id}-status`}
           label={row.status}
           tone={
-            row.status === "approved" ? "good" : row.status === "rejected" ? "bad" : "warn"
+            row.status === "approved"
+              ? "good"
+              : row.status === "rejected"
+                ? "bad"
+                : "warn"
           }
         />,
         row.status === "pending" ? (
@@ -1801,7 +2079,11 @@ export function OrganizerApprovalTable({ initial = [] }: { initial?: OrganizerPr
                   );
                   toast.success("Organizer approved");
                 } catch (error) {
-                  toast.error(error instanceof ApiError ? error.message : "Approval failed");
+                  toast.error(
+                    error instanceof ApiError
+                      ? error.message
+                      : "Approval failed"
+                  );
                 }
               }}
             >
@@ -1824,7 +2106,11 @@ export function OrganizerApprovalTable({ initial = [] }: { initial?: OrganizerPr
                   );
                   toast.success("Organizer rejected");
                 } catch (error) {
-                  toast.error(error instanceof ApiError ? error.message : "Rejection failed");
+                  toast.error(
+                    error instanceof ApiError
+                      ? error.message
+                      : "Rejection failed"
+                  );
                 }
               }}
             >
@@ -1848,7 +2134,7 @@ export function PlatformFeeForm() {
     queryFn: fetchPlatformSettings,
   });
 
-  const value = saved ? bps : settingsQuery.data?.fee_rate_bps ?? bps;
+  const value = saved ? bps : (settingsQuery.data?.fee_rate_bps ?? bps);
 
   return (
     <form
@@ -1857,15 +2143,22 @@ export function PlatformFeeForm() {
         event.preventDefault();
         setLoading(true);
         try {
-          const updated = await api<{ fee_rate_bps: number }>(endpoints.ticketing.platformSettingsUpdate, {
-            method: "PATCH",
-            body: { fee_rate_bps: value },
-          });
+          const updated = await api<{ fee_rate_bps: number }>(
+            endpoints.ticketing.platformSettingsUpdate,
+            {
+              method: "PATCH",
+              body: { fee_rate_bps: value },
+            }
+          );
           setBps(updated.fee_rate_bps);
           setSaved(true);
           toast.success("Platform fee updated");
         } catch (error) {
-          toast.error(error instanceof ApiError ? error.message : "Platform fee update failed");
+          toast.error(
+            error instanceof ApiError
+              ? error.message
+              : "Platform fee update failed"
+          );
         } finally {
           setLoading(false);
         }
@@ -1884,8 +2177,13 @@ export function PlatformFeeForm() {
       <p className="text-sm text-white/60">
         {formatBps(value)} of each ticket sale. 250 means 2.50%.
       </p>
-      <Submit label={loading ? "Saving..." : "Save fee setting"} disabled={loading} />
-      {saved ? <p className="text-sm text-white/70">Platform fee updated.</p> : null}
+      <Submit
+        label={loading ? "Saving..." : "Save fee setting"}
+        disabled={loading}
+      />
+      {saved ? (
+        <p className="text-sm text-white/70">Platform fee updated.</p>
+      ) : null}
     </form>
   );
 }
@@ -1922,14 +2220,22 @@ function Field({
         placeholder={placeholder}
         value={value}
         defaultValue={defaultValue}
-        onChange={onChange ? (event) => onChange(event.target.value) : undefined}
-        className="mt-2 h-11 w-full rounded-2xl border border-white/15 bg-black px-3 outline-none transition focus:border-amber-300/50 disabled:opacity-50"
+        onChange={
+          onChange ? (event) => onChange(event.target.value) : undefined
+        }
+        className="mt-2 h-11 w-full rounded-2xl border border-white/15 bg-black px-3 transition outline-none focus:border-amber-300/50 disabled:opacity-50"
       />
     </label>
   );
 }
 
-function Submit({ label, disabled = false }: { label: string; disabled?: boolean }) {
+function Submit({
+  label,
+  disabled = false,
+}: {
+  label: string;
+  disabled?: boolean;
+}) {
   return (
     <button
       type="submit"

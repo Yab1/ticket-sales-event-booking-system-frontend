@@ -28,7 +28,10 @@ export async function POST() {
   });
   if (!upstream) {
     return clearAuthCookies(
-      NextResponse.json({ message: "API_URL is not configured" }, { status: 500 })
+      NextResponse.json(
+        { message: "API_URL is not configured" },
+        { status: 500 }
+      )
     );
   }
   if (!upstream.ok) {
@@ -64,5 +67,8 @@ export async function GET(request: Request) {
   }
 
   const tokens = (await upstream.json()) as { result: { access: string } };
-  return setAccessCookie(NextResponse.redirect(new URL(nextPath, request.url)), tokens.result.access);
+  return setAccessCookie(
+    NextResponse.redirect(new URL(nextPath, request.url)),
+    tokens.result.access
+  );
 }

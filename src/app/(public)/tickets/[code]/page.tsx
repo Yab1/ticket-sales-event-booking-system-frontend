@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect } from "react";
-import { ArrowLeft, CalendarDays, MapPin, Receipt } from "lucide-react";
 
 import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, CalendarDays, MapPin, Receipt } from "lucide-react";
 
 import { TicketQr } from "@/components/tickets/ticket-qr";
 import { fetchBooking, fetchEvent, fetchTickets } from "@/lib/api/loaders";
@@ -25,7 +25,11 @@ function ticketTone(status: string) {
   return "bad";
 }
 
-export default function TicketDetailPage({ params }: { params: Promise<{ code: string }> }) {
+export default function TicketDetailPage({
+  params,
+}: {
+  params: Promise<{ code: string }>;
+}) {
   const { code } = use(params);
   const router = useRouter();
   const ticketsQuery = useQuery({
@@ -123,7 +127,8 @@ export default function TicketDetailPage({ params }: { params: Promise<{ code: s
             <div className="space-y-2 text-sm text-white/75">
               <p className="inline-flex items-center gap-1.5">
                 <CalendarDays className="h-4 w-4 text-amber-300/80" />
-                {formatDateOnly(event.starts_at)} · {formatTimeOnly(event.starts_at)}
+                {formatDateOnly(event.starts_at)} ·{" "}
+                {formatTimeOnly(event.starts_at)}
               </p>
               <p className="inline-flex items-center gap-1.5">
                 <MapPin className="h-4 w-4 text-amber-300/80" />

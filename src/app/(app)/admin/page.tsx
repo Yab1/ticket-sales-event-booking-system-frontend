@@ -2,8 +2,18 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { DeskHeader, DeskLink, DeskPanel, StatGrid } from "@/components/desk/desk-ui";
-import { fetchDashboard, fetchOrganizers, fetchPayouts, fetchPlatformSettings } from "@/lib/api/loaders";
+import {
+  DeskHeader,
+  DeskLink,
+  DeskPanel,
+  StatGrid,
+} from "@/components/desk/desk-ui";
+import {
+  fetchDashboard,
+  fetchOrganizers,
+  fetchPayouts,
+  fetchPlatformSettings,
+} from "@/lib/api/loaders";
 import { listResults } from "@/lib/api/ticketing";
 import { formatEtb } from "@/lib/catalog";
 
@@ -27,10 +37,18 @@ export default function AdminPage() {
 
   const organizers = listResults(organizersQuery.data ?? []);
   const payouts = listResults(payoutsQuery.data ?? []);
-  const pendingOrganizers = organizers.filter((row) => row.status === "pending").length;
-  const pendingPayouts = payouts.filter((row) => row.status === "pending").length;
-  const approvedPayouts = payouts.filter((row) => row.status === "approved").length;
-  const rejectedPayouts = payouts.filter((row) => row.status === "rejected").length;
+  const pendingOrganizers = organizers.filter(
+    (row) => row.status === "pending"
+  ).length;
+  const pendingPayouts = payouts.filter(
+    (row) => row.status === "pending"
+  ).length;
+  const approvedPayouts = payouts.filter(
+    (row) => row.status === "approved"
+  ).length;
+  const rejectedPayouts = payouts.filter(
+    (row) => row.status === "rejected"
+  ).length;
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
@@ -54,11 +72,23 @@ export default function AdminPage() {
           items={[
             { label: "Organizers", value: String(organizers.length) },
             { label: "Pending hosts", value: String(pendingOrganizers) },
-            { label: "Events", value: String(dashboardQuery.data?.events ?? 0) },
-            { label: "Bookings", value: String(dashboardQuery.data?.bookings ?? 0) },
+            {
+              label: "Events",
+              value: String(dashboardQuery.data?.events ?? 0),
+            },
+            {
+              label: "Bookings",
+              value: String(dashboardQuery.data?.bookings ?? 0),
+            },
             { label: "Sales", value: String(dashboardQuery.data?.sales ?? 0) },
-            { label: "Tickets", value: String(dashboardQuery.data?.tickets ?? 0) },
-            { label: "Check-ins", value: String(dashboardQuery.data?.check_ins ?? 0) },
+            {
+              label: "Tickets",
+              value: String(dashboardQuery.data?.tickets ?? 0),
+            },
+            {
+              label: "Check-ins",
+              value: String(dashboardQuery.data?.check_ins ?? 0),
+            },
             {
               label: "Platform ledger",
               value: formatEtb(dashboardQuery.data?.ledger ?? "0.00"),

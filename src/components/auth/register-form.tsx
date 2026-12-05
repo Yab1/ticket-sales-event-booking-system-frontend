@@ -41,11 +41,15 @@ export function RegisterForm() {
           username: values.username,
           email: values.email,
           password: values.password,
-          phone_number: values.phone_number ? Number(values.phone_number) : null,
+          phone_number: values.phone_number
+            ? Number(values.phone_number)
+            : null,
         },
       });
       queryClient.setQueryData(["session"], session);
-      window.location.assign(safeReturnPath(searchParams.get("next"), "/bookings"));
+      window.location.assign(
+        safeReturnPath(searchParams.get("next"), "/bookings")
+      );
     } catch (error) {
       toast.error(
         error instanceof ApiError ? error.message : "Registration failed"
@@ -68,7 +72,11 @@ export function RegisterForm() {
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="phone_number">Phone number</Label>
-        <Input id="phone_number" inputMode="numeric" {...form.register("phone_number")} />
+        <Input
+          id="phone_number"
+          inputMode="numeric"
+          {...form.register("phone_number")}
+        />
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="password">Password</Label>

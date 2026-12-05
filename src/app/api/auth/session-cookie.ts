@@ -62,7 +62,10 @@ export function setRefreshCookie(response: NextResponse, refreshToken: string) {
   return response;
 }
 
-export function authResponse(response: NextResponse, tokens: { access: string; refresh: string }) {
+export function authResponse(
+  response: NextResponse,
+  tokens: { access: string; refresh: string }
+) {
   setAccessCookie(response, tokens.access);
   setRefreshCookie(response, tokens.refresh);
   return response;

@@ -1,10 +1,10 @@
 "use client";
 
-import { CalendarDays, Clock3, MapPin, Share2, Users } from "lucide-react";
 import { use, useMemo } from "react";
-import { toast } from "sonner";
 
 import { useQuery } from "@tanstack/react-query";
+import { CalendarDays, Clock3, MapPin, Share2, Users } from "lucide-react";
+import { toast } from "sonner";
 
 import { TicketPicker } from "@/components/events/ticket-picker";
 import { fetchEvent, fetchTicketTypes } from "@/lib/api/loaders";
@@ -26,7 +26,11 @@ function ageForCategory(category: string) {
   return "All ages";
 }
 
-export default function EventPage({ params }: { params: Promise<{ slug: string }> }) {
+export default function EventPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
   const { slug } = use(params);
   const eventKey = eventIdFromSlug(slug);
   const eventQuery = useQuery({
@@ -120,7 +124,8 @@ export default function EventPage({ params }: { params: Promise<{ slug: string }
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Clock3 className="h-4 w-4 shrink-0 text-amber-300/80" />
-                {formatTimeOnly(event.starts_at)} – {formatTimeOnly(event.ends_at)}
+                {formatTimeOnly(event.starts_at)} –{" "}
+                {formatTimeOnly(event.ends_at)}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <MapPin className="h-4 w-4 shrink-0 text-amber-300/80" />
@@ -168,7 +173,9 @@ export default function EventPage({ params }: { params: Promise<{ slug: string }
                 </div>
                 <div>
                   <p className="font-semibold">Event Organizer</p>
-                  <p className="text-sm text-white/50">Verified host on this platform</p>
+                  <p className="text-sm text-white/50">
+                    Verified host on this platform
+                  </p>
                 </div>
               </div>
             </div>

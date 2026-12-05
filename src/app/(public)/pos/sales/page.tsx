@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+
 import { useQuery } from "@tanstack/react-query";
 
 import {
@@ -19,7 +20,8 @@ const PAGE_SIZE = 20;
 
 function bookingTone(status: string) {
   if (status === "confirmed") return "good" as const;
-  if (status === "failed" || status === "expired" || status === "cancelled") return "bad" as const;
+  if (status === "failed" || status === "expired" || status === "cancelled")
+    return "bad" as const;
   return "warn" as const;
 }
 
@@ -54,13 +56,21 @@ export default function PosSalesPage() {
   const payload = salesQuery.data;
   const sales = listResults(payload ?? []);
   const total = useMemo(() => {
-    if (payload && !Array.isArray(payload) && typeof payload.count === "number") {
+    if (
+      payload &&
+      !Array.isArray(payload) &&
+      typeof payload.count === "number"
+    ) {
       return payload.count;
     }
     return sales.length;
   }, [payload, sales.length]);
   const ticketsSold = useMemo(() => {
-    if (payload && !Array.isArray(payload) && typeof payload.tickets_sold === "number") {
+    if (
+      payload &&
+      !Array.isArray(payload) &&
+      typeof payload.tickets_sold === "number"
+    ) {
       return payload.tickets_sold;
     }
     return sales.reduce((sum, sale) => sum + ticketCount(sale), 0);
@@ -108,7 +118,7 @@ export default function PosSalesPage() {
                 value={q}
                 onChange={(change) => setQ(change.target.value)}
                 placeholder="Reference, buyer, phone"
-                className="mt-2 h-11 w-full rounded-2xl border border-white/15 bg-black px-3 outline-none transition focus:border-amber-300/50"
+                className="mt-2 h-11 w-full rounded-2xl border border-white/15 bg-black px-3 transition outline-none focus:border-amber-300/50"
               />
             </label>
             <label className="block text-sm">
@@ -145,28 +155,48 @@ export default function PosSalesPage() {
             ) : (
               <DeskTable
                 empty="No cash sales match these filters."
-                headers={["When", "Reference", "Event", "Buyer", "Tickets", "Total", "Status"]}
+                headers={[
+                  "When",
+                  "Reference",
+                  "Event",
+                  "Buyer",
+                  "Tickets",
+                  "Total",
+                  "Status",
+                ]}
                 rows={sales.map((sale) => [
                   sale.payment?.processed_at
                     ? formatDateTime(sale.payment.processed_at)
                     : sale.created_at
                       ? formatDateTime(sale.created_at)
                       : "Pending",
-                  <span key={`${sale.id}-ref`} className="font-medium text-amber-300/90">
+                  <span
+                    key={`${sale.id}-ref`}
+                    className="font-medium text-amber-300/90"
+                  >
                     {sale.reference_id}
                   </span>,
                   <div key={`${sale.id}-event`}>
                     <p className="font-medium">{sale.event_title || "Event"}</p>
                     {sale.event_reference_id ? (
-                      <p className="text-xs text-amber-300/80">{sale.event_reference_id}</p>
+                      <p className="text-xs text-amber-300/80">
+                        {sale.event_reference_id}
+                      </p>
                     ) : null}
                   </div>,
                   <div key={`${sale.id}-buyer`}>
-                    <p className="font-medium">{sale.buyer_name || "Walk-in"}</p>
-                    <p className="text-xs text-white/45">{sale.buyer_phone || "No phone"}</p>
+                    <p className="font-medium">
+                      {sale.buyer_name || "Walk-in"}
+                    </p>
+                    <p className="text-xs text-white/45">
+                      {sale.buyer_phone || "No phone"}
+                    </p>
                   </div>,
                   String(ticketCount(sale)),
-                  <span key={`${sale.id}-total`} className="font-semibold text-amber-300">
+                  <span
+                    key={`${sale.id}-total`}
+                    className="font-semibold text-amber-300"
+                  >
                     {formatEtb(sale.gross)}
                   </span>,
                   <StatusPill
@@ -188,7 +218,9 @@ export default function PosSalesPage() {
               <button
                 type="button"
                 disabled={!canPrev || salesQuery.isFetching}
-                onClick={() => setOffset((current) => Math.max(0, current - PAGE_SIZE))}
+                onClick={() =>
+                  setOffset((current) => Math.max(0, current - PAGE_SIZE))
+                }
                 className="inline-flex h-10 items-center justify-center rounded-full border border-white/15 px-4 text-sm font-semibold disabled:opacity-40"
               >
                 Previous

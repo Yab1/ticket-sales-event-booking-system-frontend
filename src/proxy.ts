@@ -8,18 +8,9 @@ import {
   tokenExpired,
 } from "@/lib/auth/session";
 
-const publicPaths = new Set([
-  "/",
-  "/login",
-  "/register",
-  "/forgot-password",
-]);
+const publicPaths = new Set(["/", "/login", "/register", "/forgot-password"]);
 
-const publicPrefixes = [
-  "/events",
-  "/reset-password",
-  "/organizer/register",
-];
+const publicPrefixes = ["/events", "/reset-password", "/organizer/register"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -37,7 +28,9 @@ export function proxy(request: NextRequest) {
   const refresh = request.cookies.get(REFRESH_COOKIE)?.value;
   const isPublic =
     publicPaths.has(pathname) ||
-    publicPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+    publicPrefixes.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    );
 
   if ((!access || tokenExpired(access)) && refresh && !isPublic) {
     const refreshUrl = new URL("/api/auth/refresh", request.url);
@@ -57,11 +50,18 @@ export function proxy(request: NextRequest) {
   if (access) {
     const roles = readJwtPayload(access)?.roles ?? [];
 
-    if (pathname.startsWith("/admin") && !roles.some((role) => role === "administrator" || role === "admin")) {
+    if (
+      pathname.startsWith("/admin") &&
+      !roles.some((role) => role === "administrator" || role === "admin")
+    ) {
       return NextResponse.redirect(new URL("/dashboard", request.url));
     }
 
-    if (pathname.startsWith("/organizer") && pathname !== "/organizer/register" && !roles.includes("organizer")) {
+    if (
+      pathname.startsWith("/organizer") &&
+      pathname !== "/organizer/register" &&
+      !roles.includes("organizer")
+    ) {
       return NextResponse.redirect(new URL("/dashboard", request.url));
     }
 
@@ -75,11 +75,12 @@ export function proxy(request: NextRequest) {
 
     if (
       pathname.startsWith("/bookings") &&
-      !roles.some((role) =>
-        role === "attendee" ||
-        role === "organizer" ||
-        role === "administrator" ||
-        role === "admin"
+      !roles.some(
+        (role) =>
+          role === "attendee" ||
+          role === "organizer" ||
+          role === "administrator" ||
+          role === "admin"
       )
     ) {
       return NextResponse.redirect(new URL("/dashboard", request.url));

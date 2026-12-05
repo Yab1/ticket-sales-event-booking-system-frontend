@@ -19,11 +19,13 @@ export const endpoints = {
     eventCancel: (id: string) => `/api/ticketing/events/${id}/cancel`,
     ticketTypes: "/api/ticketing/ticket-types",
     ticketTypeCreate: "/api/ticketing/ticket-types/create",
-    ticketTypeUpdate: (id: string) => `/api/ticketing/ticket-types/${id}/update`,
+    ticketTypeUpdate: (id: string) =>
+      `/api/ticketing/ticket-types/${id}/update`,
     bookings: "/api/ticketing/bookings",
     bookingCreate: "/api/ticketing/bookings/create",
     bookingById: (id: string) => `/api/ticketing/bookings/${id}`,
-    bookingPaymentCreate: (id: string) => `/api/ticketing/bookings/${id}/payments`,
+    bookingPaymentCreate: (id: string) =>
+      `/api/ticketing/bookings/${id}/payments`,
     paymentSimulate: (id: string) => `/api/ticketing/payments/${id}/simulate`,
     posSales: "/api/ticketing/pos-sales",
     posSaleCreate: "/api/ticketing/pos-sales/create",
@@ -37,16 +39,19 @@ export const endpoints = {
     organizerReject: (id: string) => `/api/ticketing/organizers/${id}/reject`,
     posAccounts: "/api/ticketing/pos-accounts",
     posAccountCreate: "/api/ticketing/pos-accounts/create",
-    posAccountUpdate: (id: string) => `/api/ticketing/pos-accounts/${id}/update`,
+    posAccountUpdate: (id: string) =>
+      `/api/ticketing/pos-accounts/${id}/update`,
     scannerAccounts: "/api/ticketing/scanner-accounts",
     scannerAccountCreate: "/api/ticketing/scanner-accounts/create",
-    scannerAccountUpdate: (id: string) => `/api/ticketing/scanner-accounts/${id}/update`,
+    scannerAccountUpdate: (id: string) =>
+      `/api/ticketing/scanner-accounts/${id}/update`,
     posAssignmentCreate: "/api/ticketing/pos-assignments/create",
     scannerAssignmentCreate: "/api/ticketing/scanner-assignments/create",
     balance: "/api/ticketing/balance",
     payoutAccounts: "/api/ticketing/payout-accounts",
     payoutAccountCreate: "/api/ticketing/payout-accounts/create",
-    payoutAccountUpdate: (id: string) => `/api/ticketing/payout-accounts/${id}/update`,
+    payoutAccountUpdate: (id: string) =>
+      `/api/ticketing/payout-accounts/${id}/update`,
     payouts: "/api/ticketing/payouts",
     payoutCreate: "/api/ticketing/payouts/create",
     payoutApprove: (id: string) => `/api/ticketing/payouts/${id}/approve`,

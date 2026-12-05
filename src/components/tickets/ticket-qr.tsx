@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+
 import QRCode from "qrcode";
 
 import { checkInPath } from "@/lib/api/ticketing";
@@ -47,7 +48,7 @@ export function TicketQr({
       <p className="mt-4 text-center text-[10px] font-bold tracking-[0.22em] text-black/55 uppercase">
         {label}
       </p>
-      <p className="mt-2 break-all text-center font-mono text-xs tracking-wide text-black/80">
+      <p className="mt-2 text-center font-mono text-xs tracking-wide break-all text-black/80">
         {value}
       </p>
     </div>

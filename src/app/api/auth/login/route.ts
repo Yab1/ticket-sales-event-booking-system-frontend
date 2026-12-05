@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+
 import { z } from "zod";
 
 import { authResponse } from "@/app/api/auth/session-cookie";
@@ -24,7 +25,10 @@ export async function POST(request: Request) {
     body: parsed.data,
   });
   if (!upstream) {
-    return Response.json({ message: "API_URL is not configured" }, { status: 500 });
+    return Response.json(
+      { message: "API_URL is not configured" },
+      { status: 500 }
+    );
   }
 
   if (!upstream.ok) {
@@ -40,7 +44,10 @@ export async function POST(request: Request) {
     headers: { Authorization: `Bearer ${tokens.result.access}` },
   });
   if (!me) {
-    return Response.json({ message: "API_URL is not configured" }, { status: 500 });
+    return Response.json(
+      { message: "API_URL is not configured" },
+      { status: 500 }
+    );
   }
   if (!me.ok) {
     return upstreamFailure(me);
@@ -65,5 +72,8 @@ export async function POST(request: Request) {
     };
   };
 
-  return authResponse(NextResponse.json(toSession(meBody.result)), tokens.result);
+  return authResponse(
+    NextResponse.json(toSession(meBody.result)),
+    tokens.result
+  );
 }

@@ -19,7 +19,8 @@ export function TicketPicker({
   event: ApiEvent;
   tickets: ApiTicketType[];
 }) {
-  const firstOpen = tickets.find((item) => remainingTickets(item) > 0) ?? tickets[0];
+  const firstOpen =
+    tickets.find((item) => remainingTickets(item) > 0) ?? tickets[0];
   const [ticketId, setTicketId] = useState(firstOpen?.id ?? "");
   const [quantity, setQuantity] = useState(1);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -72,7 +73,9 @@ export function TicketPicker({
                         : "border-white/30"
                     )}
                   >
-                    {selected ? <span className="h-2 w-2 rounded-full bg-black" /> : null}
+                    {selected ? (
+                      <span className="h-2 w-2 rounded-full bg-black" />
+                    ) : null}
                   </span>
                   <input
                     type="radio"
@@ -86,13 +89,15 @@ export function TicketPicker({
                     }}
                   />
                   <span>
-                    <span className="block text-sm font-medium">{offer.name}</span>
+                    <span className="block text-sm font-medium">
+                      {offer.name}
+                    </span>
                     <span className="mt-1 block text-xs text-white/50">
                       {unavailable ? "Sold out" : `${left} left`}
                     </span>
                   </span>
                 </span>
-                <span className="whitespace-nowrap text-sm font-bold text-amber-300">
+                <span className="text-sm font-bold whitespace-nowrap text-amber-300">
                   {formatEtb(offer.price)}
                 </span>
               </label>
@@ -114,7 +119,9 @@ export function TicketPicker({
             >
               −
             </button>
-            <span className="w-5 text-center text-sm tabular-nums">{quantity}</span>
+            <span className="w-5 text-center text-sm tabular-nums">
+              {quantity}
+            </span>
             <button
               type="button"
               className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition active:scale-90 disabled:opacity-35"
@@ -128,7 +135,9 @@ export function TicketPicker({
 
         <div className="mt-5 flex items-center justify-between">
           <p className="text-sm text-white/60">Total</p>
-          <p className="text-2xl font-bold text-amber-300">{formatEtb(total)}</p>
+          <p className="text-2xl font-bold text-amber-300">
+            {formatEtb(total)}
+          </p>
         </div>
 
         <button

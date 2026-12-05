@@ -28,13 +28,13 @@ Open http://localhost:3000. API docs (staff): http://localhost:8000/docs/.
 
 Same seed as the backend. Password for every role: `NotAWeakPassw0rd!`
 
-| Role | Email |
-| --- | --- |
-| Administrator | admin@demo.test |
-| Organizer | organizer@demo.test |
-| Attendee | attendee@demo.test |
-| Point of sale | pos@demo.test |
-| Scanner | scanner@demo.test |
+| Role          | Email               |
+| ------------- | ------------------- |
+| Administrator | admin@demo.test     |
+| Organizer     | organizer@demo.test |
+| Attendee      | attendee@demo.test  |
+| Point of sale | pos@demo.test       |
+| Scanner       | scanner@demo.test   |
 
 ## What to try
 
@@ -46,14 +46,14 @@ Same seed as the backend. Password for every role: `NotAWeakPassw0rd!`
 
 ## Scripts
 
-| Script | What it does |
-| --- | --- |
-| `yarn dev` | Dev server on :3000 |
-| `yarn check-types` | TypeScript |
-| `yarn test` | Vitest unit tests |
-| `yarn test:e2e` | Playwright smoke (build first; uses :3001) |
-| `yarn check` | Types, format, lint, tests, production build |
-| `yarn build` | Production build |
+| Script             | What it does                                 |
+| ------------------ | -------------------------------------------- |
+| `yarn dev`         | Dev server on :3000                          |
+| `yarn check-types` | TypeScript                                   |
+| `yarn test`        | Vitest unit tests                            |
+| `yarn test:e2e`    | Playwright smoke (build first; uses :3001)   |
+| `yarn check`       | Types, format, lint, tests, production build |
+| `yarn build`       | Production build                             |
 
 ## Notes for reviewers
 

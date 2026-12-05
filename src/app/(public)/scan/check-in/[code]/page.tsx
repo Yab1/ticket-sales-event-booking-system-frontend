@@ -43,7 +43,9 @@ export default function ScanCheckInPage() {
         }
         setState("error");
         setMessage(
-          error instanceof ApiError ? error.message : "Could not check in this ticket."
+          error instanceof ApiError
+            ? error.message
+            : "Could not check in this ticket."
         );
       }
     })();
@@ -67,7 +69,9 @@ export default function ScanCheckInPage() {
               {state === "checking" ? (
                 <div className="rounded-[1.25rem] border border-white/15 px-4 py-8 text-center">
                   <p className="text-lg font-semibold">Checking ticket...</p>
-                  <p className="mt-2 break-all font-mono text-xs text-white/45">{code}</p>
+                  <p className="mt-2 font-mono text-xs break-all text-white/45">
+                    {code}
+                  </p>
                 </div>
               ) : null}
 
@@ -80,7 +84,9 @@ export default function ScanCheckInPage() {
 
               {state === "used" ? (
                 <div className="rounded-[1.25rem] border border-rose-300/30 bg-rose-300/10 px-4 py-8 text-center">
-                  <p className="text-2xl font-bold text-rose-100">Already used</p>
+                  <p className="text-2xl font-bold text-rose-100">
+                    Already used
+                  </p>
                   <p className="mt-2 text-sm text-white/60">{message}</p>
                 </div>
               ) : null}

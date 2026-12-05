@@ -1,11 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
-import { DeskHeader, DeskLink, DeskPanel, DeskTable, StatusPill } from "@/components/desk/desk-ui";
+import {
+  DeskHeader,
+  DeskLink,
+  DeskPanel,
+  DeskTable,
+  StatusPill,
+} from "@/components/desk/desk-ui";
 import { TeamAccountForm } from "@/components/desk/sample-forms";
 import { ApiError, api } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
@@ -34,7 +40,9 @@ function TeamTable({
           body: { is_active: !account.is_active },
         }
       );
-      toast.success(account.is_active ? "Account deactivated" : "Account activated");
+      toast.success(
+        account.is_active ? "Account deactivated" : "Account activated"
+      );
       await queryClient.invalidateQueries({
         queryKey: [kind === "POS" ? "pos-accounts" : "scanner-accounts"],
       });

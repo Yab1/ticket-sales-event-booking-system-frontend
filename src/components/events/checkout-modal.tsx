@@ -3,12 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
-import { Check, Ticket, X } from "lucide-react";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { Check, Ticket, X } from "lucide-react";
+import { toast } from "sonner";
 
-import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useSession } from "@/hooks/use-session";
 import { ApiError, api } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
@@ -84,12 +89,18 @@ export function CheckoutModal({
 
       await queryClient.invalidateQueries({ queryKey: ["bookings"] });
       await queryClient.invalidateQueries({ queryKey: ["tickets"] });
-      await queryClient.invalidateQueries({ queryKey: ["ticket-types", event.id] });
+      await queryClient.invalidateQueries({
+        queryKey: ["ticket-types", event.id],
+      });
 
       setState(outcome === "succeeded" ? "success" : "failed");
-      toast.success(outcome === "succeeded" ? "Payment confirmed" : "Payment failed");
+      toast.success(
+        outcome === "succeeded" ? "Payment confirmed" : "Payment failed"
+      );
     } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : "Checkout failed");
+      toast.error(
+        error instanceof ApiError ? error.message : "Checkout failed"
+      );
     } finally {
       setLoading(false);
     }
@@ -120,7 +131,9 @@ export function CheckoutModal({
             <p className="text-[11px] font-medium tracking-[0.18em] text-amber-300/85 uppercase">
               Booking summary
             </p>
-            <DialogTitle className="mt-1 text-2xl font-bold text-white">{event.title}</DialogTitle>
+            <DialogTitle className="mt-1 text-2xl font-bold text-white">
+              {event.title}
+            </DialogTitle>
             <p className="mt-1 text-sm text-white/70">
               {quantity} × {ticket.name} · {formatEtb(ticket.price)} each
             </p>
@@ -130,8 +143,12 @@ export function CheckoutModal({
         <div className="space-y-4 px-6 pt-2 pb-5">
           <div className="flex items-end justify-between gap-4 border-t border-white/10 pt-4">
             <div>
-              <p className="text-[11px] tracking-[0.16em] text-white/45 uppercase">Total</p>
-              <p className="mt-1 text-3xl font-bold text-amber-300">{formatEtb(total)}</p>
+              <p className="text-[11px] tracking-[0.16em] text-white/45 uppercase">
+                Total
+              </p>
+              <p className="mt-1 text-3xl font-bold text-amber-300">
+                {formatEtb(total)}
+              </p>
             </div>
             {sessionLoading ? (
               <p className="pb-2 text-sm text-white/50">Checking session...</p>
@@ -140,7 +157,9 @@ export function CheckoutModal({
 
           {!sessionLoading && !session?.user ? (
             <div className="space-y-3">
-              <p className="text-sm text-white/60">Sign in to finish this booking.</p>
+              <p className="text-sm text-white/60">
+                Sign in to finish this booking.
+              </p>
               <button
                 type="button"
                 onClick={() => router.push(loginHref)}
@@ -161,7 +180,9 @@ export function CheckoutModal({
                   </span>
                 </div>
                 <div className="min-w-0 pt-0.5">
-                  <p className="text-lg font-semibold tracking-tight text-white">You&apos;re in</p>
+                  <p className="text-lg font-semibold tracking-tight text-white">
+                    You&apos;re in
+                  </p>
                   <p className="mt-0.5 flex items-center gap-1.5 text-sm text-white/55">
                     <Ticket className="h-3.5 w-3.5 text-amber-300/80" />
                     Tickets unlocked · payment settled

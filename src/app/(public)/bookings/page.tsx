@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, Ticket } from "lucide-react";
 
 import { useQueries, useQuery } from "@tanstack/react-query";
+import { ArrowUpRight, Ticket } from "lucide-react";
 
 import { ApiError } from "@/lib/api/client";
 import { fetchBookings, fetchEvent, fetchTicketTypes } from "@/lib/api/loaders";
@@ -13,7 +13,8 @@ import { cn } from "@/lib/utils";
 
 function bookingTone(status: string) {
   if (status === "confirmed") return "good";
-  if (status === "failed" || status === "expired" || status === "cancelled") return "bad";
+  if (status === "failed" || status === "expired" || status === "cancelled")
+    return "bad";
   return "warn";
 }
 
@@ -79,7 +80,9 @@ export default function BookingsPage() {
           <p className="text-xs font-medium tracking-[0.2em] text-amber-300/80 uppercase">
             Attendee
           </p>
-          <h1 className="mt-2 text-4xl font-bold tracking-tight md:text-5xl">Bookings</h1>
+          <h1 className="mt-2 text-4xl font-bold tracking-tight md:text-5xl">
+            Bookings
+          </h1>
           <p className="mt-3 max-w-xl text-sm text-white/60 md:text-base">
             Your confirmed, pending, and failed ticket purchases in one place.
           </p>
@@ -99,7 +102,8 @@ export default function BookingsPage() {
         <div className="mt-12 rounded-[1.5rem] border border-dashed border-rose-300/30 bg-[#1A1D24]/60 px-6 py-14 text-center">
           <p className="text-lg font-semibold">Could not load bookings</p>
           <p className="mt-2 text-sm text-white/55">
-            {bookingsQuery.error instanceof ApiError && bookingsQuery.error.status === 403
+            {bookingsQuery.error instanceof ApiError &&
+            bookingsQuery.error.status === 403
               ? "This account cannot view attendee bookings. Use Sales or POS history instead."
               : bookingsQuery.error instanceof Error
                 ? bookingsQuery.error.message
@@ -178,7 +182,9 @@ export default function BookingsPage() {
 
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
                     <div>
-                      <p className="text-[11px] tracking-[0.16em] text-white/40 uppercase">Total</p>
+                      <p className="text-[11px] tracking-[0.16em] text-white/40 uppercase">
+                        Total
+                      </p>
                       <p className="mt-1 text-lg font-semibold text-amber-300">
                         {formatEtb(booking.gross)}
                       </p>

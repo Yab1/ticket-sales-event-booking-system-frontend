@@ -1,7 +1,14 @@
 import type { Role } from "@/lib/auth/types";
 
 export const permissions = {
-  "dashboard:view": ["administrator", "organizer", "attendee", "pos", "scanner", "admin"],
+  "dashboard:view": [
+    "administrator",
+    "organizer",
+    "attendee",
+    "pos",
+    "scanner",
+    "admin",
+  ],
   "admin:view": ["administrator", "admin"],
   "organizer:view": ["organizer"],
   "attendee:view": ["attendee"],

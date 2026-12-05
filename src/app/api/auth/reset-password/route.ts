@@ -19,7 +19,10 @@ export async function POST(request: Request) {
     body: parsed.data,
   });
   if (!upstream) {
-    return Response.json({ message: "API_URL is not configured" }, { status: 500 });
+    return Response.json(
+      { message: "API_URL is not configured" },
+      { status: 500 }
+    );
   }
   if (upstream && !upstream.ok) {
     return upstreamFailure(upstream);

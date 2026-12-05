@@ -14,10 +14,17 @@ import { eventIdFromSlug, eventPath } from "@/lib/catalog";
 export default function CheckoutPage({
   searchParams,
 }: {
-  searchParams: Promise<{ eventId?: string; ticketId?: string; qty?: string; next?: string }>;
+  searchParams: Promise<{
+    eventId?: string;
+    ticketId?: string;
+    qty?: string;
+    next?: string;
+  }>;
 }) {
   const resolvedSearchParams = use(searchParams);
-  const eventId = resolvedSearchParams.eventId ?? eventIdFromSlug(resolvedSearchParams.next ?? "");
+  const eventId =
+    resolvedSearchParams.eventId ??
+    eventIdFromSlug(resolvedSearchParams.next ?? "");
   const quantity = Math.max(1, Number(resolvedSearchParams.qty) || 1);
   const eventQuery = useQuery({
     queryKey: ["event", eventId],
@@ -30,7 +37,10 @@ export default function CheckoutPage({
     enabled: Boolean(eventId),
   });
   const ticket = useMemo(
-    () => listResults(ticketTypesQuery.data ?? []).find((item) => item.id === resolvedSearchParams.ticketId),
+    () =>
+      listResults(ticketTypesQuery.data ?? []).find(
+        (item) => item.id === resolvedSearchParams.ticketId
+      ),
     [resolvedSearchParams.ticketId, ticketTypesQuery.data]
   );
 

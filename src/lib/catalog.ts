@@ -38,7 +38,9 @@ const tones = [
 
 export function formatEtb(amount: number | string) {
   const value =
-    typeof amount === "string" ? Number.parseFloat(amount.replace(/,/g, "")) : amount;
+    typeof amount === "string"
+      ? Number.parseFloat(amount.replace(/,/g, ""))
+      : amount;
   return `${new Intl.NumberFormat("en-US", {
     minimumFractionDigits: value % 1 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
@@ -116,11 +118,16 @@ export function mediaUrl(value?: string | null) {
 }
 
 export function soldOut(ticketTypes: ApiTicketType[]) {
-  return ticketTypes.length > 0 && ticketTypes.every((ticket) => remainingTickets(ticket) <= 0);
+  return (
+    ticketTypes.length > 0 &&
+    ticketTypes.every((ticket) => remainingTickets(ticket) <= 0)
+  );
 }
 
 export function remainingTickets(ticket: ApiTicketType) {
-  return ticket.total_quantity - ticket.quantity_sold - ticket.quantity_reserved;
+  return (
+    ticket.total_quantity - ticket.quantity_sold - ticket.quantity_reserved
+  );
 }
 
 export function fromPrice(ticketTypes: ApiTicketType[]) {

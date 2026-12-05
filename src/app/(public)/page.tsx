@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarDays, Clock3, MapPin } from "lucide-react";
 
 import { useQueries, useQuery } from "@tanstack/react-query";
+import { CalendarDays, Clock3, MapPin } from "lucide-react";
 
 import { EventCard } from "@/components/site/event-card";
 import { EventCatalog } from "@/components/site/event-catalog";
@@ -91,7 +91,8 @@ export default function HomePage() {
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Clock3 className="h-4 w-4 shrink-0 text-amber-300/80" />
-                    {formatTimeOnly(hero.event.starts_at)} – {formatTimeOnly(hero.event.ends_at)}
+                    {formatTimeOnly(hero.event.starts_at)} –{" "}
+                    {formatTimeOnly(hero.event.ends_at)}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <MapPin className="h-4 w-4 shrink-0 text-amber-300/80" />
@@ -99,10 +100,14 @@ export default function HomePage() {
                   </span>
                 </div>
                 <div className="mt-8">
-                  <p className="text-[11px] tracking-[0.2em] text-white/45 uppercase">From</p>
+                  <p className="text-[11px] tracking-[0.2em] text-white/45 uppercase">
+                    From
+                  </p>
                   <div className="mt-1 flex flex-wrap items-center gap-5">
                     <p className="text-3xl font-bold tracking-tight text-amber-300 md:text-4xl">
-                      {hero.fromPrice !== null ? formatEtb(hero.fromPrice) : "Soon"}
+                      {hero.fromPrice !== null
+                        ? formatEtb(hero.fromPrice)
+                        : "Soon"}
                     </p>
                     <Link
                       href={eventPath(hero.event)}
@@ -128,7 +133,9 @@ export default function HomePage() {
             <p className="text-xs font-medium tracking-[0.2em] text-amber-300/80 uppercase">
               Featured
             </p>
-            <h2 className="mt-2 text-2xl font-bold md:text-3xl">Don&apos;t miss out</h2>
+            <h2 className="mt-2 text-2xl font-bold md:text-3xl">
+              Don&apos;t miss out
+            </h2>
           </div>
           <Link
             href="/events"
@@ -139,7 +146,12 @@ export default function HomePage() {
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {featured.map(({ event, fromPrice: price, soldOut: isSoldOut }) => (
-            <EventCard key={event.id} event={event} fromPrice={price} isSoldOut={isSoldOut} />
+            <EventCard
+              key={event.id}
+              event={event}
+              fromPrice={price}
+              isSoldOut={isSoldOut}
+            />
           ))}
         </div>
       </section>

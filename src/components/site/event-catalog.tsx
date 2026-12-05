@@ -68,7 +68,9 @@ export function EventCatalog({ events }: { events: EventCatalogItem[] }) {
         })}
       </div>
       {visible.length === 0 ? (
-        <p className="mt-10 text-sm text-white/60">No events match that search.</p>
+        <p className="mt-10 text-sm text-white/60">
+          No events match that search.
+        </p>
       ) : (
         <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map(({ event, fromPrice, soldOut }) => (

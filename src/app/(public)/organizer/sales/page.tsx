@@ -2,10 +2,17 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowLeft } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
 
-import { DeskHeader, DeskLink, DeskPanel, DeskTable, StatusPill } from "@/components/desk/desk-ui";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
+
+import {
+  DeskHeader,
+  DeskLink,
+  DeskPanel,
+  DeskTable,
+  StatusPill,
+} from "@/components/desk/desk-ui";
 import { fetchBookings, fetchEvents } from "@/lib/api/loaders";
 import { type Booking, listResults } from "@/lib/api/ticketing";
 import { formatDateTime, formatEtb } from "@/lib/catalog";
@@ -14,7 +21,8 @@ const PAGE_SIZE = 20;
 
 function bookingTone(status: string) {
   if (status === "confirmed") return "good" as const;
-  if (status === "failed" || status === "expired" || status === "cancelled") return "bad" as const;
+  if (status === "failed" || status === "expired" || status === "cancelled")
+    return "bad" as const;
   return "warn" as const;
 }
 
@@ -52,7 +60,11 @@ export default function OrganizerSalesPage() {
   const payload = bookingsQuery.data;
   const bookings = listResults(payload ?? []);
   const total = useMemo(() => {
-    if (payload && !Array.isArray(payload) && typeof payload.count === "number") {
+    if (
+      payload &&
+      !Array.isArray(payload) &&
+      typeof payload.count === "number"
+    ) {
       return payload.count;
     }
     return bookings.length;
@@ -104,7 +116,7 @@ export default function OrganizerSalesPage() {
                 value={q}
                 onChange={(change) => setQ(change.target.value)}
                 placeholder="Reference, buyer, phone"
-                className="mt-2 h-11 w-full rounded-2xl border border-white/15 bg-black px-3 outline-none transition focus:border-amber-300/50"
+                className="mt-2 h-11 w-full rounded-2xl border border-white/15 bg-black px-3 transition outline-none focus:border-amber-300/50"
               />
             </label>
             <label className="block text-sm">
@@ -159,22 +171,41 @@ export default function OrganizerSalesPage() {
             ) : (
               <DeskTable
                 empty="No bookings match these filters."
-                headers={["Reference", "Event", "Buyer", "Tickets", "Total", "When", "Status"]}
+                headers={[
+                  "Reference",
+                  "Event",
+                  "Buyer",
+                  "Tickets",
+                  "Total",
+                  "When",
+                  "Status",
+                ]}
                 rows={bookings.map((booking) => [
                   <div key={`${booking.id}-ref`}>
-                    <p className="font-medium text-amber-300/90">{booking.reference_id}</p>
-                    <p className="text-xs text-white/45 capitalize">{booking.channel}</p>
+                    <p className="font-medium text-amber-300/90">
+                      {booking.reference_id}
+                    </p>
+                    <p className="text-xs text-white/45 capitalize">
+                      {booking.channel}
+                    </p>
                   </div>,
                   <div key={`${booking.id}-event`}>
                     <p className="font-medium">{booking.event_title}</p>
-                    <p className="text-xs text-amber-300/80">{booking.event_reference_id}</p>
+                    <p className="text-xs text-amber-300/80">
+                      {booking.event_reference_id}
+                    </p>
                   </div>,
                   <div key={`${booking.id}-buyer`}>
                     <p className="font-medium">{booking.buyer_name || "—"}</p>
-                    <p className="text-xs text-white/45">{booking.buyer_phone || "No phone"}</p>
+                    <p className="text-xs text-white/45">
+                      {booking.buyer_phone || "No phone"}
+                    </p>
                   </div>,
                   String(ticketCount(booking)),
-                  <span key={`${booking.id}-gross`} className="font-semibold text-amber-300">
+                  <span
+                    key={`${booking.id}-gross`}
+                    className="font-semibold text-amber-300"
+                  >
                     {formatEtb(booking.gross)}
                   </span>,
                   formatDateTime(booking.created_at),
@@ -190,13 +221,16 @@ export default function OrganizerSalesPage() {
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
             <p className="text-sm text-white/50">
-              {total} result{total === 1 ? "" : "s"} · page {page} of {pageCount}
+              {total} result{total === 1 ? "" : "s"} · page {page} of{" "}
+              {pageCount}
             </p>
             <div className="flex gap-2">
               <button
                 type="button"
                 disabled={!canPrev || bookingsQuery.isFetching}
-                onClick={() => setOffset((current) => Math.max(0, current - PAGE_SIZE))}
+                onClick={() =>
+                  setOffset((current) => Math.max(0, current - PAGE_SIZE))
+                }
                 className="inline-flex h-10 items-center justify-center rounded-full border border-white/15 px-4 text-sm font-semibold disabled:opacity-40"
               >
                 Previous

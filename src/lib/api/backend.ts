@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { env } from "@/env/server";
+
 export function backendUrl(path: string) {
   if (!env.API_URL) {
     return null;
@@ -21,7 +22,9 @@ export async function callBackend(
   return fetch(url, {
     method: init.method ?? "POST",
     headers: {
-      ...(init.body === undefined ? {} : { "content-type": "application/json" }),
+      ...(init.body === undefined
+        ? {}
+        : { "content-type": "application/json" }),
       ...init.headers,
     },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),

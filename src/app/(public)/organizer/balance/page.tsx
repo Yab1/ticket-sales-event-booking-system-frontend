@@ -2,9 +2,23 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { DeskHeader, DeskLink, DeskPanel, DeskTable, StatusPill, StatGrid } from "@/components/desk/desk-ui";
-import { PayoutAccountsEditor, PayoutRequestForm } from "@/components/desk/sample-forms";
-import { fetchBalance, fetchPayoutAccounts, fetchPayouts } from "@/lib/api/loaders";
+import {
+  DeskHeader,
+  DeskLink,
+  DeskPanel,
+  DeskTable,
+  StatGrid,
+  StatusPill,
+} from "@/components/desk/desk-ui";
+import {
+  PayoutAccountsEditor,
+  PayoutRequestForm,
+} from "@/components/desk/sample-forms";
+import {
+  fetchBalance,
+  fetchPayoutAccounts,
+  fetchPayouts,
+} from "@/lib/api/loaders";
 import { listResults } from "@/lib/api/ticketing";
 import { formatDateTime, formatEtb } from "@/lib/catalog";
 
@@ -36,12 +50,20 @@ export default function OrganizerBalancePage() {
       <div className="mt-10">
         <StatGrid
           items={[
-            { label: "Ledger", value: formatEtb(balanceQuery.data?.ledger ?? "0.00") },
-            { label: "Available", value: formatEtb(balanceQuery.data?.available ?? "0.00") },
+            {
+              label: "Ledger",
+              value: formatEtb(balanceQuery.data?.ledger ?? "0.00"),
+            },
+            {
+              label: "Available",
+              value: formatEtb(balanceQuery.data?.available ?? "0.00"),
+            },
             { label: "Payouts", value: String(payouts.length) },
             {
               label: "Pending",
-              value: String(payouts.filter((row) => row.status === "pending").length),
+              value: String(
+                payouts.filter((row) => row.status === "pending").length
+              ),
             },
           ]}
         />
@@ -49,7 +71,9 @@ export default function OrganizerBalancePage() {
 
       <div className="mt-8 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
         <DeskPanel title="Request payout">
-          <PayoutRequestForm available={balanceQuery.data?.available ?? "0.00"} />
+          <PayoutRequestForm
+            available={balanceQuery.data?.available ?? "0.00"}
+          />
         </DeskPanel>
         <DeskPanel title="Payout history">
           {payoutsQuery.isLoading ? (
@@ -59,10 +83,16 @@ export default function OrganizerBalancePage() {
               empty="No payout requests yet."
               headers={["Reference", "Amount", "Requested", "Status"]}
               rows={payouts.map((row) => [
-                <span key={`${row.id}-ref`} className="font-medium text-amber-300/90">
+                <span
+                  key={`${row.id}-ref`}
+                  className="font-medium text-amber-300/90"
+                >
                   {row.reference_id}
                 </span>,
-                <span key={`${row.id}-amount`} className="font-semibold text-amber-300">
+                <span
+                  key={`${row.id}-amount`}
+                  className="font-semibold text-amber-300"
+                >
                   {formatEtb(row.amount)}
                 </span>,
                 formatDateTime(row.created_at),

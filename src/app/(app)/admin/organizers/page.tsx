@@ -10,7 +10,8 @@ import { listResults } from "@/lib/api/ticketing";
 export default function AdminOrganizersPage() {
   const organizersQuery = useQuery({
     queryKey: ["organizers", "pending"],
-    queryFn: () => fetchOrganizers({ status: "pending", limit: 100, offset: 0 }),
+    queryFn: () =>
+      fetchOrganizers({ status: "pending", limit: 100, offset: 0 }),
   });
   const organizers = listResults(organizersQuery.data ?? []);
 

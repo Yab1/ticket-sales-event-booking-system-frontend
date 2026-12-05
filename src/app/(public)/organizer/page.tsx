@@ -1,12 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 
 import { useQuery } from "@tanstack/react-query";
+import { ArrowUpRight } from "lucide-react";
 
-import { DeskHeader, DeskLink, DeskPanel, StatGrid, StatusPill } from "@/components/desk/desk-ui";
-import { fetchBalance, fetchDashboard, fetchEvents, fetchOrganizerMe, fetchPayouts } from "@/lib/api/loaders";
+import {
+  DeskHeader,
+  DeskLink,
+  DeskPanel,
+  StatGrid,
+  StatusPill,
+} from "@/components/desk/desk-ui";
+import {
+  fetchBalance,
+  fetchDashboard,
+  fetchEvents,
+  fetchOrganizerMe,
+  fetchPayouts,
+} from "@/lib/api/loaders";
 import { listResults } from "@/lib/api/ticketing";
 import { formatDateOnly, formatEtb, organizerEventPath } from "@/lib/catalog";
 
@@ -34,7 +46,9 @@ export default function OrganizerDashboardPage() {
 
   const events = listResults(eventsQuery.data ?? []);
   const payouts = listResults(payoutsQuery.data ?? []);
-  const pendingPayouts = payouts.filter((row) => row.status === "pending").length;
+  const pendingPayouts = payouts.filter(
+    (row) => row.status === "pending"
+  ).length;
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
@@ -58,13 +72,31 @@ export default function OrganizerDashboardPage() {
       <div className="mt-10">
         <StatGrid
           items={[
-            { label: "Events", value: String(dashboardQuery.data?.events ?? 0) },
-            { label: "Bookings", value: String(dashboardQuery.data?.bookings ?? 0) },
+            {
+              label: "Events",
+              value: String(dashboardQuery.data?.events ?? 0),
+            },
+            {
+              label: "Bookings",
+              value: String(dashboardQuery.data?.bookings ?? 0),
+            },
             { label: "Sales", value: String(dashboardQuery.data?.sales ?? 0) },
-            { label: "Tickets", value: String(dashboardQuery.data?.tickets ?? 0) },
-            { label: "Check-ins", value: String(dashboardQuery.data?.check_ins ?? 0) },
-            { label: "Ledger", value: formatEtb(balanceQuery.data?.ledger ?? "0.00") },
-            { label: "Available", value: formatEtb(balanceQuery.data?.available ?? "0.00") },
+            {
+              label: "Tickets",
+              value: String(dashboardQuery.data?.tickets ?? 0),
+            },
+            {
+              label: "Check-ins",
+              value: String(dashboardQuery.data?.check_ins ?? 0),
+            },
+            {
+              label: "Ledger",
+              value: formatEtb(balanceQuery.data?.ledger ?? "0.00"),
+            },
+            {
+              label: "Available",
+              value: formatEtb(balanceQuery.data?.available ?? "0.00"),
+            },
             { label: "Pending payouts", value: String(pendingPayouts) },
           ]}
         />
@@ -85,7 +117,9 @@ export default function OrganizerDashboardPage() {
           {eventsQuery.isLoading ? (
             <p className="text-sm text-white/55">Loading events...</p>
           ) : events.length === 0 ? (
-            <p className="text-sm text-white/55">No events yet. Create your first draft.</p>
+            <p className="text-sm text-white/55">
+              No events yet. Create your first draft.
+            </p>
           ) : (
             <ul className="space-y-2">
               {events.map((event) => (
@@ -128,7 +162,9 @@ export default function OrganizerDashboardPage() {
             </div>
             <div className="flex justify-between gap-3">
               <dt className="text-white/50">Approved payouts</dt>
-              <dd>{payouts.filter((row) => row.status === "approved").length}</dd>
+              <dd>
+                {payouts.filter((row) => row.status === "approved").length}
+              </dd>
             </div>
             <div className="flex justify-between gap-3">
               <dt className="text-white/50">Available balance</dt>

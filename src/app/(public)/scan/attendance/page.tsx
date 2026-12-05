@@ -2,7 +2,12 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { DeskHeader, DeskLink, DeskTable, StatusPill } from "@/components/desk/desk-ui";
+import {
+  DeskHeader,
+  DeskLink,
+  DeskTable,
+  StatusPill,
+} from "@/components/desk/desk-ui";
 import { fetchCheckIns } from "@/lib/api/loaders";
 import { listResults } from "@/lib/api/ticketing";
 import { formatDateTime } from "@/lib/catalog";
@@ -38,12 +43,21 @@ export default function AttendancePage() {
               formatDateTime(row.checked_in_at),
               <div key={`${row.id}-event`}>
                 <p className="font-medium">{row.event_title}</p>
-                <p className="text-xs text-amber-300/80">{row.event_reference_id}</p>
+                <p className="text-xs text-amber-300/80">
+                  {row.event_reference_id}
+                </p>
               </div>,
-              <span key={`${row.id}-ticket`} className="font-medium text-amber-300/90">
+              <span
+                key={`${row.id}-ticket`}
+                className="font-medium text-amber-300/90"
+              >
                 {row.ticket_reference_id}
               </span>,
-              <StatusPill key={`${row.id}-status`} label="Accepted" tone="good" />,
+              <StatusPill
+                key={`${row.id}-status`}
+                label="Accepted"
+                tone="good"
+              />,
             ])}
           />
         )}

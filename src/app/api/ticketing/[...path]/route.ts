@@ -10,10 +10,7 @@ import { backendUrl, callBackend } from "@/lib/api/backend";
 import { backendEndpoints } from "@/lib/api/endpoints";
 import { tokenExpired } from "@/lib/auth/session";
 
-const PUBLIC_PATHS = new Set([
-  "attendees/register",
-  "organizers/register",
-]);
+const PUBLIC_PATHS = new Set(["attendees/register", "organizers/register"]);
 
 function isPublicTicketing(method: string, joinedPath: string) {
   if (PUBLIC_PATHS.has(joinedPath)) {
@@ -65,7 +62,10 @@ async function forward(
 
   const url = backendUrl(`/api/v1/ticketing/${joinedPath}/`);
   if (!url) {
-    return NextResponse.json({ message: "API_URL is not configured" }, { status: 500 });
+    return NextResponse.json(
+      { message: "API_URL is not configured" },
+      { status: 500 }
+    );
   }
 
   const requestUrl = new URL(request.url);
@@ -99,7 +99,9 @@ async function forward(
       body: { refresh: tokens.refresh },
     });
     if (refreshed?.ok) {
-      const payload = (await refreshed.json()) as { result: { access: string } };
+      const payload = (await refreshed.json()) as {
+        result: { access: string };
+      };
       headers.set("Authorization", `Bearer ${payload.result.access}`);
       upstream = await fetch(upstreamUrl, {
         method,
@@ -112,7 +114,8 @@ async function forward(
       const response = new NextResponse(text, {
         status: upstream.status,
         headers: {
-          "content-type": upstream.headers.get("content-type") ?? "application/json",
+          "content-type":
+            upstream.headers.get("content-type") ?? "application/json",
         },
       });
       setAccessCookie(response, payload.result.access);
@@ -127,7 +130,8 @@ async function forward(
   const response = new NextResponse(text, {
     status: upstream.status,
     headers: {
-      "content-type": upstream.headers.get("content-type") ?? "application/json",
+      "content-type":
+        upstream.headers.get("content-type") ?? "application/json",
     },
   });
 

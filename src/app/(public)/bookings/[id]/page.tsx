@@ -3,12 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect } from "react";
-import { ArrowLeft, CalendarDays, MapPin, Ticket } from "lucide-react";
 
 import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, CalendarDays, MapPin, Ticket } from "lucide-react";
 
 import { TicketQr } from "@/components/tickets/ticket-qr";
-import { fetchBooking, fetchEvent, fetchTicketTypes, fetchTickets } from "@/lib/api/loaders";
+import {
+  fetchBooking,
+  fetchEvent,
+  fetchTicketTypes,
+  fetchTickets,
+} from "@/lib/api/loaders";
 import { bookingPath, listResults, ticketPath } from "@/lib/api/ticketing";
 import {
   eventPath,
@@ -22,7 +27,8 @@ import { cn } from "@/lib/utils";
 
 function bookingTone(status: string) {
   if (status === "confirmed") return "good";
-  if (status === "failed" || status === "expired" || status === "cancelled") return "bad";
+  if (status === "failed" || status === "expired" || status === "cancelled")
+    return "bad";
   return "warn";
 }
 
@@ -32,7 +38,11 @@ function ticketTone(status: string) {
   return "bad";
 }
 
-export default function BookingDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default function BookingDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = use(params);
   const router = useRouter();
   const bookingQuery = useQuery({
@@ -77,7 +87,10 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
   const event = eventQuery.data;
   const cover = mediaUrl(event?.cover_image);
   const ticketNames = Object.fromEntries(
-    listResults(ticketTypesQuery.data ?? []).map((ticket) => [ticket.id, ticket.name])
+    listResults(ticketTypesQuery.data ?? []).map((ticket) => [
+      ticket.id,
+      ticket.name,
+    ])
   );
   const issuedTickets = listResults(ticketsQuery.data ?? []).filter(
     (ticket) => ticket.booking_id === booking.id
@@ -129,14 +142,17 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
             >
               {booking.status}
             </span>
-            <span className="text-sm text-white/50 capitalize">{booking.channel} purchase</span>
+            <span className="text-sm text-white/50 capitalize">
+              {booking.channel} purchase
+            </span>
           </div>
 
           {event ? (
             <div className="flex flex-wrap gap-x-5 gap-y-3 text-sm text-white/75">
               <span className="inline-flex items-center gap-1.5">
                 <CalendarDays className="h-4 w-4 text-amber-300/80" />
-                {formatDateOnly(event.starts_at)} · {formatTimeOnly(event.starts_at)}
+                {formatDateOnly(event.starts_at)} ·{" "}
+                {formatTimeOnly(event.starts_at)}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <MapPin className="h-4 w-4 text-amber-300/80" />
@@ -146,7 +162,9 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
           ) : null}
 
           <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
-            <p className="text-[11px] tracking-[0.16em] text-white/40 uppercase">Order</p>
+            <p className="text-[11px] tracking-[0.16em] text-white/40 uppercase">
+              Order
+            </p>
             <ul className="mt-3 space-y-3">
               {booking.items.map((item) => (
                 <li
@@ -154,7 +172,8 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
                   className="flex items-center justify-between gap-4 text-sm"
                 >
                   <span>
-                    {item.quantity} × {ticketNames[item.ticket_type_id] ?? "Ticket"}
+                    {item.quantity} ×{" "}
+                    {ticketNames[item.ticket_type_id] ?? "Ticket"}
                   </span>
                   <span className="font-medium text-amber-300">
                     {formatEtb(item.line_total)}
@@ -166,7 +185,9 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
 
           {issuedTickets.length > 0 ? (
             <div>
-              <p className="text-[11px] tracking-[0.16em] text-white/40 uppercase">Your tickets</p>
+              <p className="text-[11px] tracking-[0.16em] text-white/40 uppercase">
+                Your tickets
+              </p>
               <ul className="mt-3 space-y-4">
                 {issuedTickets.map((ticket) => {
                   const passTone = ticketTone(ticket.status);
@@ -188,8 +209,10 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
                           className={cn(
                             "inline-flex rounded-full px-2.5 py-1 text-xs font-medium capitalize",
                             passTone === "good" && "bg-amber-300 text-black",
-                            passTone === "warn" && "border border-amber-300/40 text-amber-100",
-                            passTone === "bad" && "border border-rose-300/40 text-rose-100"
+                            passTone === "warn" &&
+                              "border border-amber-300/40 text-amber-100",
+                            passTone === "bad" &&
+                              "border border-rose-300/40 text-rose-100"
                           )}
                         >
                           {ticket.status}
@@ -213,13 +236,17 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
 
           <dl className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
-              <dt className="text-[11px] tracking-[0.16em] text-white/40 uppercase">Total</dt>
+              <dt className="text-[11px] tracking-[0.16em] text-white/40 uppercase">
+                Total
+              </dt>
               <dd className="mt-2 text-2xl font-bold text-amber-300">
                 {formatEtb(booking.gross)}
               </dd>
             </div>
             <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
-              <dt className="text-[11px] tracking-[0.16em] text-white/40 uppercase">Payment</dt>
+              <dt className="text-[11px] tracking-[0.16em] text-white/40 uppercase">
+                Payment
+              </dt>
               <dd className="mt-2 text-lg font-semibold capitalize">
                 {booking.payment?.status ?? "Not started"}
               </dd>
@@ -233,7 +260,8 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
 
           {booking.status === "pending" ? (
             <div className="rounded-2xl border border-amber-300/25 bg-amber-300/10 px-4 py-3 text-sm text-amber-50">
-              This booking is still waiting on payment. Open the event page to continue checkout.
+              This booking is still waiting on payment. Open the event page to
+              continue checkout.
             </div>
           ) : null}
 

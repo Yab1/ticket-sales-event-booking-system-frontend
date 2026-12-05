@@ -4,13 +4,13 @@ Blue-green Next.js app. Jenkins copies the env file, then `deploy.sh` builds onc
 
 ## Layout
 
-| Path | Role |
-|------|------|
-| `Dockerfile` | Multi-stage standalone build. Yarn and `.next/cache` use BuildKit cache mounts. |
-| `docker-compose.yml` | `web_blue`, `web_green`, `web_proxy` |
-| `nginx/app-active.conf.template` | Proxy upstream placeholder |
-| `scripts/deploy.sh` | New slot → `/api/health` → switch → stop old → drop unused commit tags |
-| `Jenkinsfile` | Shallow checkout of `main` → env → deploy |
+| Path                             | Role                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------- |
+| `Dockerfile`                     | Multi-stage standalone build. Yarn and `.next/cache` use BuildKit cache mounts. |
+| `docker-compose.yml`             | `web_blue`, `web_green`, `web_proxy`                                            |
+| `nginx/app-active.conf.template` | Proxy upstream placeholder                                                      |
+| `scripts/deploy.sh`              | New slot → `/api/health` → switch → stop old → drop unused commit tags          |
+| `Jenkinsfile`                    | Shallow checkout of `main` → env → deploy                                       |
 
 No migrate and no seed. This app has neither.
 

@@ -6,7 +6,10 @@ const blockedExact = new Set([
 ]);
 
 /** Safe in-app path for post-login return. Defaults to home. */
-export function safeReturnPath(value: string | null | undefined, fallback = "/") {
+export function safeReturnPath(
+  value: string | null | undefined,
+  fallback = "/"
+) {
   if (!value || !value.startsWith("/") || value.startsWith("//")) {
     return fallback;
   }

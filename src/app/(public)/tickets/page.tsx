@@ -1,13 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, Receipt } from "lucide-react";
 
 import { useQueries, useQuery } from "@tanstack/react-query";
+import { ArrowUpRight, CalendarDays, Receipt } from "lucide-react";
 
 import { fetchEvent, fetchTickets } from "@/lib/api/loaders";
 import { listResults, ticketPath } from "@/lib/api/ticketing";
-import { formatDateOnly, formatDateTime, formatTimeOnly, mediaUrl } from "@/lib/catalog";
+import {
+  formatDateOnly,
+  formatDateTime,
+  formatTimeOnly,
+  mediaUrl,
+} from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
 function ticketTone(status: string) {
@@ -61,7 +66,9 @@ export default function TicketsPage() {
           <p className="text-xs font-medium tracking-[0.2em] text-amber-300/80 uppercase">
             Attendee
           </p>
-          <h1 className="mt-2 text-4xl font-bold tracking-tight md:text-5xl">My tickets</h1>
+          <h1 className="mt-2 text-4xl font-bold tracking-tight md:text-5xl">
+            My tickets
+          </h1>
           <p className="mt-3 max-w-xl text-sm text-white/60 md:text-base">
             Each pass has its own code. Open the valid one at the door.
           </p>
@@ -128,7 +135,8 @@ export default function TicketsPage() {
                       {event ? (
                         <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-white/55">
                           <CalendarDays className="h-4 w-4 text-amber-300/80" />
-                          {formatDateOnly(event.starts_at)} · {formatTimeOnly(event.starts_at)}
+                          {formatDateOnly(event.starts_at)} ·{" "}
+                          {formatTimeOnly(event.starts_at)}
                         </p>
                       ) : (
                         <p className="mt-2 text-sm text-white/55">

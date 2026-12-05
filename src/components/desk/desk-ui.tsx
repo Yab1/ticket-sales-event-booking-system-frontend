@@ -19,9 +19,13 @@ export function DeskHeader({
         <p className="text-xs font-medium tracking-[0.2em] text-amber-300/80 uppercase">
           {eyebrow}
         </p>
-        <h1 className="mt-2 text-4xl font-bold tracking-tight md:text-5xl">{title}</h1>
+        <h1 className="mt-2 text-4xl font-bold tracking-tight md:text-5xl">
+          {title}
+        </h1>
         {description ? (
-          <p className="mt-3 max-w-xl text-sm text-white/60 md:text-base">{description}</p>
+          <p className="mt-3 max-w-xl text-sm text-white/60 md:text-base">
+            {description}
+          </p>
         ) : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
@@ -68,7 +72,9 @@ export function StatGrid({
           <dt className="text-[11px] tracking-[0.16em] text-white/45 uppercase">
             {item.label}
           </dt>
-          <dd className="mt-2 text-2xl font-bold text-amber-300">{item.value}</dd>
+          <dd className="mt-2 text-2xl font-bold text-amber-300">
+            {item.value}
+          </dd>
         </div>
       ))}
     </dl>

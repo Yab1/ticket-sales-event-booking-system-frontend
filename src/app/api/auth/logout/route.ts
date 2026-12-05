@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { clearAuthCookies, readRefreshToken } from "@/app/api/auth/session-cookie";
+import {
+  clearAuthCookies,
+  readRefreshToken,
+} from "@/app/api/auth/session-cookie";
 import { callBackend } from "@/lib/api/backend";
 import { backendEndpoints } from "@/lib/api/endpoints";
 

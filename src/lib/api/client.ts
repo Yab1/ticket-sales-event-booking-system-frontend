@@ -36,7 +36,8 @@ function redirectToLogin() {
     return;
   }
   const next = `${window.location.pathname}${window.location.search}`;
-  const loginUrl = next && next !== "/" ? `/login?next=${encodeURIComponent(next)}` : "/login";
+  const loginUrl =
+    next && next !== "/" ? `/login?next=${encodeURIComponent(next)}` : "/login";
   // Fetch helper sits outside React, so the router is not available here.
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full navigation drops the expired session
   window.location.assign(loginUrl);
@@ -91,13 +92,16 @@ export async function api<T>(path: Endpoint, options: RequestOptions = {}) {
     }
   }
 
-  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  const isFormData =
+    typeof FormData !== "undefined" && body instanceof FormData;
   const response = await fetch(path, {
     ...rest,
     credentials: "include",
     cache: "no-store",
     headers: {
-      ...(body === undefined || isFormData ? {} : { "content-type": "application/json" }),
+      ...(body === undefined || isFormData
+        ? {}
+        : { "content-type": "application/json" }),
       ...headers,
     },
     body:

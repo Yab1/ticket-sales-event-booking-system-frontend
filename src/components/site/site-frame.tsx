@@ -204,10 +204,20 @@ export function Poster({
   className?: string;
 }) {
   return (
-    <div className={cn("relative overflow-hidden bg-black", !imageUrl && tone, className)}>
+    <div
+      className={cn(
+        "relative overflow-hidden bg-black",
+        !imageUrl && tone,
+        className
+      )}
+    >
       {imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={imageUrl} alt={title} className="absolute inset-0 h-full w-full object-cover" />
+        <img
+          src={imageUrl}
+          alt={title}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
       ) : null}
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
       <span className="absolute bottom-4 left-4 text-xs font-medium tracking-[0.2em] text-amber-300/90 uppercase">
