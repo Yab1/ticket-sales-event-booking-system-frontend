@@ -4,6 +4,7 @@ export type Paginated<T> = {
   limit: number;
   offset: number;
   count: number;
+  tickets_sold?: number;
   next: string | null;
   previous: string | null;
   results: T[];
@@ -28,6 +29,8 @@ export type Booking = {
   id: string;
   reference_id: string;
   event_id: string;
+  event_title: string;
+  event_reference_id: string;
   channel: string;
   status: string;
   buyer_name: string;
@@ -36,6 +39,7 @@ export type Booking = {
   platform_fee: string;
   fee_rate_bps: number;
   expires_at: string | null;
+  created_at: string;
   items: BookingItem[];
   payment: Payment | null;
 };
@@ -56,6 +60,11 @@ export function ticketPath(ticket: Pick<Ticket, "reference_id">) {
 
 export function bookingPath(booking: Pick<Booking, "reference_id">) {
   return `/bookings/${booking.reference_id}`;
+}
+
+/** In-app path door staff open after scanning a ticket QR. */
+export function checkInPath(code: string) {
+  return `/scan/check-in/${encodeURIComponent(code.trim())}`;
 }
 
 export type CheckIn = {

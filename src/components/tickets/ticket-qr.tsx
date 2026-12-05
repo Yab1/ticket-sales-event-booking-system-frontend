@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 
+import { checkInPath } from "@/lib/api/ticketing";
+
 export function TicketQr({
   value,
   label = "Scan for entry",
@@ -14,7 +16,12 @@ export function TicketQr({
 
   useEffect(() => {
     let cancelled = false;
-    void QRCode.toDataURL(value, {
+    const payload =
+      typeof window === "undefined"
+        ? value
+        : `${window.location.origin}${checkInPath(value)}`;
+
+    void QRCode.toDataURL(payload, {
       margin: 1,
       width: 220,
       errorCorrectionLevel: "M",

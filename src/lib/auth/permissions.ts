@@ -5,6 +5,8 @@ export const permissions = {
   "admin:view": ["administrator", "admin"],
   "organizer:view": ["organizer"],
   "attendee:view": ["attendee"],
+  "bookings:view": ["attendee", "organizer", "administrator", "admin"],
+  "tickets:view": ["attendee", "organizer", "pos", "administrator", "admin"],
   "pos:view": ["pos"],
   "scanner:view": ["scanner"],
 } as const;

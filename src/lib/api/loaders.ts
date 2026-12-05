@@ -114,8 +114,15 @@ export async function fetchPayouts(params?: Record<string, string | number | und
   return api<Paginated<PayoutRequest> | PayoutRequest[]>(path, { method: "GET" });
 }
 
-export async function fetchPosSales() {
-  return api<Paginated<Booking> | Booking[]>(ticketingEndpoints.posSales, { method: "GET" });
+export async function fetchPosSales(params?: Record<string, string | number | undefined>) {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params ?? {})) {
+    if (value !== undefined && value !== "") {
+      search.set(key, String(value));
+    }
+  }
+  const path = search.size > 0 ? `${ticketingEndpoints.posSales}?${search.toString()}` : ticketingEndpoints.posSales;
+  return api<Paginated<Booking> | Booking[]>(path, { method: "GET" });
 }
 
 export async function fetchCheckIns() {

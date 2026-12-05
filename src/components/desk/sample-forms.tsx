@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { DeskTable, StatusPill } from "@/components/desk/desk-ui";
+import { DeskPanel, DeskTable, StatusPill } from "@/components/desk/desk-ui";
 import { api, ApiError } from "@/lib/api/client";
 import {
   fetchEvents,
@@ -20,6 +20,7 @@ import {
   idempotencyKey,
   listResults,
   type OrganizerProfile,
+  type PayoutAccount,
   type PayoutRequest,
 } from "@/lib/api/ticketing";
 import { endpoints } from "@/lib/api/endpoints";
@@ -90,18 +91,120 @@ export function OrganizerRegisterForm() {
   );
 }
 
-export function CreateEventForm() {
-  const router = useRouter();
+export function OrganizerSettingsForm({
+  organizer,
+  email,
+  phoneNumber,
+  username,
+}: {
+  organizer: OrganizerProfile;
+  email: string;
+  phoneNumber: number | null;
+  username: string;
+}) {
   const queryClient = useQueryClient();
-  const [createdId, setCreatedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   return (
     <form
-      className="space-y-4"
+      className="grid gap-4 sm:grid-cols-2"
       onSubmit={async (event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
+        const nextName = String(form.get("name") ?? "").trim();
+        const nextEmail = String(form.get("email") ?? "").trim();
+        const nextPhone = numberOrNull(form.get("phone_number"));
+        setLoading(true);
+        try {
+          if (nextName && nextName !== organizer.name) {
+            await api(endpoints.ticketing.organizerMeUpdate, {
+              method: "PATCH",
+              body: { name: nextName },
+            });
+          }
+          await api(endpoints.ticketing.profile, {
+            method: "PATCH",
+            body: {
+              email: nextEmail,
+              phone_number: nextPhone,
+            },
+          });
+          await queryClient.invalidateQueries({ queryKey: ["organizer-me"] });
+          await queryClient.invalidateQueries({ queryKey: ["session"] });
+          toast.success("Organizer profile updated");
+        } catch (error) {
+          toast.error(error instanceof ApiError ? error.message : "Update failed");
+        } finally {
+          setLoading(false);
+        }
+      }}
+    >
+      <div className="rounded-[1.25rem] border border-white/10 bg-black/20 px-4 py-3 sm:col-span-2">
+        <dl className="grid gap-3 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-[11px] tracking-[0.14em] text-white/40 uppercase">Reference</dt>
+            <dd className="mt-1 font-medium text-amber-300/90">{organizer.reference_id}</dd>
+          </div>
+          <div>
+            <dt className="text-[11px] tracking-[0.14em] text-white/40 uppercase">Username</dt>
+            <dd className="mt-1 font-medium">{username}</dd>
+          </div>
+          <div>
+            <dt className="text-[11px] tracking-[0.14em] text-white/40 uppercase">Status</dt>
+            <dd className="mt-1">
+              <StatusPill
+                label={organizer.status}
+                tone={
+                  organizer.status === "approved"
+                    ? "good"
+                    : organizer.status === "rejected"
+                      ? "bad"
+                      : "warn"
+                }
+              />
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <div className="sm:col-span-2">
+        <Field label="Organization name" name="name" defaultValue={organizer.name} />
+      </div>
+      <Field label="Email" name="email" type="email" defaultValue={email} />
+      <Field
+        label="Phone"
+        name="phone_number"
+        defaultValue={phoneNumber != null ? String(phoneNumber) : ""}
+        required={false}
+        placeholder="251911190002"
+      />
+      <div className="sm:col-span-2">
+        <Submit label={loading ? "Saving..." : "Save profile"} disabled={loading} />
+      </div>
+    </form>
+  );
+}
+
+export function CreateEventForm() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [loading, setLoading] = useState(false);
+  const [coverPreview, setCoverPreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (coverPreview) {
+        URL.revokeObjectURL(coverPreview);
+      }
+    };
+  }, [coverPreview]);
+
+  return (
+    <form
+      onSubmit={async (event) => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        const coverFile = form.get("cover_image");
         setLoading(true);
         try {
           const created = await api<{ id: string; reference_id: string }>(
@@ -143,7 +246,16 @@ export function CreateEventForm() {
               max_per_purchase: Number(form.get("max") ?? 1),
             },
           });
-          setCreatedId(created.reference_id);
+
+          if (coverFile instanceof File && coverFile.size > 0) {
+            const coverBody = new FormData();
+            coverBody.append("cover_image", coverFile);
+            await api(endpoints.ticketing.eventUpdate(created.id), {
+              method: "PATCH",
+              body: coverBody,
+            });
+          }
+
           await queryClient.invalidateQueries({ queryKey: ["events"] });
           toast.success("Event draft created");
           router.push(organizerEventPath(created));
@@ -154,61 +266,119 @@ export function CreateEventForm() {
         }
       }}
     >
-      <Field label="Event name" name="title" placeholder="Addis Jazz Night" />
-      <label className="block text-sm">
-        <span className="text-white/70">Category</span>
-        <select
-          name="category"
-          className="mt-2 h-10 w-full rounded-2xl border border-white/15 bg-black px-3"
-          defaultValue="concert"
-        >
-          {organizerCategories.map((category) => (
-            <option key={category.value} value={category.value}>
-              {category.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Field label="Venue" name="venue" placeholder="Demo Hall" />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Start date" name="start" type="date" />
-        <Field label="Start time" name="start_time" type="time" />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <DeskPanel title="Cover image">
+          <div className="space-y-4">
+            <div className="relative h-40 overflow-hidden rounded-[1.25rem] border border-white/10 bg-black/30 md:h-48">
+              {coverPreview ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={coverPreview}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover object-top"
+                />
+              ) : (
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,#f59e0b33,#111827_70%)]" />
+              )}
+            </div>
+            <input
+              name="cover_image"
+              type="file"
+              accept="image/*"
+              onChange={(change) => {
+                const file = change.target.files?.[0];
+                if (coverPreview) {
+                  URL.revokeObjectURL(coverPreview);
+                }
+                setCoverPreview(file ? URL.createObjectURL(file) : null);
+              }}
+              className="block w-full text-sm text-white/70 file:mr-3 file:rounded-full file:border-0 file:bg-white/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-amber-300 hover:file:text-black"
+            />
+            <div className="rounded-[1.25rem] border border-white/10 bg-black/25 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[11px] tracking-[0.16em] text-white/40 uppercase">
+                  Lifecycle
+                </p>
+                <StatusPill label="draft" tone="warn" />
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-white/65">
+                Saves as a private draft. Add more ticket types and publish from the manage
+                page when you are ready.
+              </p>
+            </div>
+          </div>
+        </DeskPanel>
+
+        <DeskPanel title="Event details">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <Field label="Event name" name="title" placeholder="Addis Jazz Night" />
+            </div>
+            <label className="block text-sm">
+              <span className="text-white/55">Category</span>
+              <select
+                name="category"
+                className="mt-2 h-11 w-full rounded-2xl border border-white/15 bg-black px-3"
+                defaultValue="concert"
+              >
+                {organizerCategories.map((category) => (
+                  <option key={category.value} value={category.value}>
+                    {category.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Field label="Venue" name="venue" placeholder="Demo Hall" />
+            <Field label="Start date" name="start" type="date" />
+            <Field label="Start time" name="start_time" type="time" defaultValue="19:00" />
+            <Field label="End date" name="end" type="date" />
+            <Field label="End time" name="end_time" type="time" defaultValue="22:00" />
+            <label className="block text-sm sm:col-span-2">
+              <span className="text-white/55">Description</span>
+              <textarea
+                name="description"
+                rows={5}
+                required
+                className="mt-2 w-full rounded-2xl border border-white/15 bg-black px-3 py-3 outline-none transition focus:border-amber-300/50"
+                placeholder="What the night is."
+              />
+            </label>
+          </div>
+        </DeskPanel>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="End date" name="end" type="date" />
-        <Field label="End time" name="end_time" type="time" />
+
+      <div className="mt-6">
+        <DeskPanel title="First ticket type">
+          <p className="mb-4 text-sm text-white/55">
+            Start with one type. You can add VIP, early bird, and more after the draft is
+            saved.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Name" name="ticket_name" placeholder="Regular" />
+            <Field label="Price (ETB)" name="price" type="number" placeholder="500" />
+            <Field label="Total quantity" name="quantity" type="number" placeholder="100" />
+            <Field label="Max per purchase" name="max" type="number" defaultValue="4" />
+            <Field label="Sale start date" name="sale_start" type="date" />
+            <Field
+              label="Sale start time"
+              name="sale_start_time"
+              type="time"
+              defaultValue="08:00"
+            />
+            <Field label="Sale end date" name="sale_end" type="date" />
+            <Field
+              label="Sale end time"
+              name="sale_end_time"
+              type="time"
+              defaultValue="18:00"
+            />
+          </div>
+        </DeskPanel>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Ticket type" name="ticket_name" placeholder="Regular" />
-        <Field label="Price (ETB)" name="price" type="number" placeholder="500" />
+
+      <div className="mt-6">
+        <Submit label={loading ? "Saving draft..." : "Save draft"} disabled={loading} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Quantity" name="quantity" type="number" placeholder="100" />
-        <Field label="Max per purchase" name="max" type="number" placeholder="4" />
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Sale start date" name="sale_start" type="date" />
-        <Field label="Sale start time" name="sale_start_time" type="time" />
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Sale end date" name="sale_end" type="date" />
-        <Field label="Sale end time" name="sale_end_time" type="time" />
-      </div>
-      <label className="block text-sm">
-        <span className="text-white/70">Description</span>
-        <textarea
-          name="description"
-          rows={4}
-          className="mt-2 w-full rounded-2xl border border-white/15 bg-white/5 px-3 py-2 outline-none"
-          placeholder="What the night is."
-        />
-      </label>
-      <Submit label={loading ? "Saving..." : "Save draft"} disabled={loading} />
-      {createdId ? (
-        <p className="text-sm text-white/70">
-          Draft saved as <span className="text-amber-300">{createdId}</span>.
-        </p>
-      ) : null}
     </form>
   );
 }
@@ -888,14 +1058,208 @@ export function TeamAccountForm() {
   );
 }
 
+export function PayoutAccountsEditor({ accounts }: { accounts: PayoutAccount[] }) {
+  const queryClient = useQueryClient();
+  const [selectedId, setSelectedId] = useState<string | "new" | null>(
+    accounts[0]?.id ?? "new"
+  );
+  const [saving, setSaving] = useState(false);
+  const selected = accounts.find((account) => account.id === selectedId) ?? null;
+
+  useEffect(() => {
+    if (selectedId === "new") {
+      return;
+    }
+    if (selectedId && accounts.some((account) => account.id === selectedId)) {
+      return;
+    }
+    setSelectedId(accounts[0]?.id ?? "new");
+  }, [accounts, selectedId]);
+
+  async function refreshAccounts() {
+    await queryClient.invalidateQueries({ queryKey: ["payout-accounts"] });
+  }
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+      <div className="space-y-2">
+        {accounts.length === 0 ? (
+          <p className="rounded-[1.1rem] border border-dashed border-white/15 px-4 py-8 text-center text-sm text-white/55">
+            No payout accounts yet.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {accounts.map((account) => {
+              const active = selectedId === account.id;
+              return (
+                <li key={account.id}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId(account.id)}
+                    className={`flex w-full items-center justify-between gap-3 rounded-[1.1rem] border px-4 py-3 text-left transition ${
+                      active
+                        ? "border-amber-300/50 bg-amber-300/10"
+                        : "border-white/10 bg-black/20 hover:border-white/25"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{account.holder_name}</p>
+                      <p className="mt-1 truncate text-xs text-white/45">
+                        {account.provider} · {account.account_number}
+                      </p>
+                    </div>
+                    <StatusPill
+                      label={account.is_active ? "active" : "inactive"}
+                      tone={account.is_active ? "good" : "bad"}
+                    />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <button
+          type="button"
+          onClick={() => setSelectedId("new")}
+          className={`flex h-11 w-full items-center justify-center rounded-full border text-sm font-semibold leading-none transition ${
+            selectedId === "new"
+              ? "border-amber-300 bg-amber-300 text-black"
+              : "border-white/15 text-white/80 hover:border-amber-300/50 hover:bg-amber-300 hover:text-black"
+          }`}
+        >
+          Add payout account
+        </button>
+      </div>
+
+      <div className="rounded-[1.25rem] border border-white/10 bg-black/20 p-4">
+        {selectedId === "new" ? (
+          <form
+            key="new-payout-account"
+            className="grid gap-3"
+            onSubmit={async (formEvent) => {
+              formEvent.preventDefault();
+              const form = new FormData(formEvent.currentTarget);
+              setSaving(true);
+              try {
+                const created = await api<{ id: string }>(endpoints.ticketing.payoutAccountCreate, {
+                  method: "POST",
+                  body: {
+                    holder_name: String(form.get("holder_name") ?? ""),
+                    provider: String(form.get("provider") ?? ""),
+                    account_number: String(form.get("account_number") ?? ""),
+                  },
+                });
+                await refreshAccounts();
+                setSelectedId(created.id);
+                toast.success("Payout account added");
+              } catch (error) {
+                toast.error(
+                  error instanceof ApiError ? error.message : "Could not add payout account"
+                );
+              } finally {
+                setSaving(false);
+              }
+            }}
+          >
+            <p className="text-sm font-medium">New payout account</p>
+            <Field label="Account holder" name="holder_name" placeholder="Demo Hall" />
+            <Field label="Provider" name="provider" placeholder="CBE" />
+            <Field label="Account number" name="account_number" placeholder="1000123456789" />
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex h-11 w-full items-center justify-center rounded-full bg-amber-300 px-5 text-sm font-semibold leading-none text-black transition hover:bg-white disabled:opacity-40"
+            >
+              {saving ? "Saving..." : "Create account"}
+            </button>
+          </form>
+        ) : selected ? (
+          <form
+            key={selected.id}
+            className="grid gap-3"
+            onSubmit={async (formEvent) => {
+              formEvent.preventDefault();
+              const form = new FormData(formEvent.currentTarget);
+              setSaving(true);
+              try {
+                await api(endpoints.ticketing.payoutAccountUpdate(selected.id), {
+                  method: "PATCH",
+                  body: {
+                    holder_name: String(form.get("holder_name") ?? ""),
+                    provider: String(form.get("provider") ?? ""),
+                    account_number: String(form.get("account_number") ?? ""),
+                    is_active: form.get("is_active") === "on",
+                  },
+                });
+                await refreshAccounts();
+                toast.success("Payout account updated");
+              } catch (error) {
+                toast.error(
+                  error instanceof ApiError ? error.message : "Could not update payout account"
+                );
+              } finally {
+                setSaving(false);
+              }
+            }}
+          >
+            <p className="text-sm font-medium">Edit payout account</p>
+            <Field
+              label="Account holder"
+              name="holder_name"
+              defaultValue={selected.holder_name}
+            />
+            <Field label="Provider" name="provider" defaultValue={selected.provider} />
+            <Field
+              label="Account number"
+              name="account_number"
+              defaultValue={selected.account_number}
+            />
+            <label className="flex items-center gap-3 text-sm text-white/70">
+              <input
+                type="checkbox"
+                name="is_active"
+                defaultChecked={selected.is_active}
+                className="h-4 w-4 rounded border-white/20 bg-black"
+              />
+              Active for payout requests
+            </label>
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex h-11 w-full items-center justify-center rounded-full bg-amber-300 px-5 text-sm font-semibold leading-none text-black transition hover:bg-white disabled:opacity-40"
+            >
+              {saving ? "Saving..." : "Save account"}
+            </button>
+          </form>
+        ) : (
+          <p className="py-10 text-center text-sm text-white/55">Select an account to edit.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function PayoutRequestForm({ available }: { available: string }) {
+  const queryClient = useQueryClient();
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const accountsQuery = useQuery({
     queryKey: ["payout-accounts"],
     queryFn: fetchPayoutAccounts,
   });
-  const accounts = listResults(accountsQuery.data ?? []);
+  const accounts = listResults(accountsQuery.data ?? []).filter((account) => account.is_active);
+
+  if (accountsQuery.isLoading) {
+    return <p className="text-sm text-white/55">Loading payout accounts...</p>;
+  }
+
+  if (accounts.length === 0) {
+    return (
+      <p className="text-sm text-white/55">
+        Add an active payout account below before you can request a withdrawal.
+      </p>
+    );
+  }
 
   return (
     <form
@@ -914,6 +1278,8 @@ export function PayoutRequestForm({ available }: { available: string }) {
             },
           });
           setSent(true);
+          await queryClient.invalidateQueries({ queryKey: ["payouts"] });
+          await queryClient.invalidateQueries({ queryKey: ["balance"] });
           toast.success("Payout request submitted");
         } catch (error) {
           toast.error(error instanceof ApiError ? error.message : "Payout request failed");
@@ -923,15 +1289,16 @@ export function PayoutRequestForm({ available }: { available: string }) {
       }}
     >
       <label className="block text-sm">
-        <span className="text-white/70">Payout account</span>
+        <span className="text-white/55">Payout account</span>
         <select
           name="payout_account_id"
-          className="mt-2 h-10 w-full rounded-2xl border border-white/15 bg-black px-3"
+          className="mt-2 h-11 w-full rounded-2xl border border-white/15 bg-black px-3"
           defaultValue={accounts[0]?.id ?? ""}
+          required
         >
           {accounts.map((account) => (
             <option key={account.id} value={account.id}>
-              {account.provider} · {account.account_number}
+              {account.holder_name} · {account.provider} · {account.account_number}
             </option>
           ))}
         </select>
@@ -1074,6 +1441,7 @@ export function CheckoutForm({
 }
 
 export function PosSaleForm() {
+  const queryClient = useQueryClient();
   const eventsQuery = useQuery({
     queryKey: ["events", "pos-sales"],
     queryFn: () => fetchEvents({ status: "published", limit: 100, offset: 0 }),
@@ -1081,6 +1449,7 @@ export function PosSaleForm() {
   const events = listResults(eventsQuery.data ?? []);
   const [eventId, setEventId] = useState("");
   const resolvedEventId = eventId || events[0]?.id || "";
+  const selectedEvent = events.find((item) => item.id === resolvedEventId) ?? events[0];
   const ticketTypesQuery = useQuery({
     queryKey: ["ticket-types", resolvedEventId],
     queryFn: () => fetchTicketTypes(resolvedEventId),
@@ -1090,7 +1459,7 @@ export function PosSaleForm() {
   const [ticketId, setTicketId] = useState("");
   const ticket = tickets.find((item) => item.id === ticketId) ?? tickets[0];
   const [quantity, setQuantity] = useState(1);
-  const [sold, setSold] = useState(false);
+  const [saleRef, setSaleRef] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   if (eventsQuery.isLoading) {
@@ -1099,23 +1468,27 @@ export function PosSaleForm() {
 
   if (!resolvedEventId || !ticket) {
     return (
-      <p className="text-sm text-white/55">
-        No published events with tickets are assigned to this POS account yet.
-      </p>
+      <div className="rounded-[1.25rem] border border-dashed border-white/15 px-5 py-10 text-center">
+        <p className="text-lg font-semibold">No events assigned</p>
+        <p className="mt-2 text-sm text-white/55">
+          Ask the organizer to assign this POS login to a published event on the team page.
+        </p>
+      </div>
     );
   }
 
+  const left = remainingTickets(ticket);
   const total = Number.parseFloat(ticket.price) * quantity;
 
   return (
     <form
-      className="space-y-4"
+      className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]"
       onSubmit={async (formEvent) => {
         formEvent.preventDefault();
         const form = new FormData(formEvent.currentTarget);
         setLoading(true);
         try {
-          await api(endpoints.ticketing.posSaleCreate, {
+          const sale = await api<{ reference_id: string }>(endpoints.ticketing.posSaleCreate, {
             method: "POST",
             headers: { "Idempotency-Key": idempotencyKey("pos-sale") },
             body: {
@@ -1125,7 +1498,9 @@ export function PosSaleForm() {
               items: [{ ticket_type_id: ticket.id, quantity }],
             },
           });
-          setSold(true);
+          setSaleRef(sale.reference_id);
+          await queryClient.invalidateQueries({ queryKey: ["pos-sales"] });
+          await queryClient.invalidateQueries({ queryKey: ["ticket-types", resolvedEventId] });
           toast.success("Cash sale recorded");
         } catch (error) {
           toast.error(error instanceof ApiError ? error.message : "POS sale failed");
@@ -1134,64 +1509,107 @@ export function PosSaleForm() {
         }
       }}
     >
-      <Field label="Buyer name" name="buyer_name" placeholder="Walk-in" required={false} />
-      <Field label="Buyer phone" name="buyer_phone" placeholder="251911190100" required={false} />
-      <label className="block text-sm">
-        <span className="text-white/70">Event</span>
-        <select
-          className="mt-2 h-10 w-full rounded-2xl border border-white/15 bg-black px-3"
-          value={resolvedEventId}
-          onChange={(change) => {
-            setEventId(change.target.value);
-            setTicketId("");
-            setQuantity(1);
-            setSold(false);
+      <div className="space-y-4">
+        <label className="block text-sm">
+          <span className="text-white/55">Event</span>
+          <select
+            className="mt-2 h-11 w-full rounded-2xl border border-white/15 bg-black px-3"
+            value={resolvedEventId}
+            onChange={(change) => {
+              setEventId(change.target.value);
+              setTicketId("");
+              setQuantity(1);
+              setSaleRef(null);
+            }}
+          >
+            {events.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm">
+          <span className="text-white/55">Ticket type</span>
+          <select
+            className="mt-2 h-11 w-full rounded-2xl border border-white/15 bg-black px-3"
+            value={ticket.id}
+            onChange={(change) => {
+              setTicketId(change.target.value);
+              setQuantity(1);
+              setSaleRef(null);
+            }}
+          >
+            {tickets.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name} · {formatEtb(item.price)} · {remainingTickets(item)} left
+              </option>
+            ))}
+          </select>
+        </label>
+        <Field
+          label="Quantity"
+          name="quantity"
+          type="number"
+          value={String(quantity)}
+          onChange={(value) => {
+            setQuantity(Math.max(1, Math.min(left || 1, Number(value) || 1)));
+            setSaleRef(null);
           }}
-        >
-          {events.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.title}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="block text-sm">
-        <span className="text-white/70">Ticket</span>
-        <select
-          className="mt-2 h-10 w-full rounded-2xl border border-white/15 bg-black px-3"
-          value={ticket.id}
-          onChange={(change) => {
-            setTicketId(change.target.value);
-            setQuantity(1);
-            setSold(false);
-          }}
-        >
-          {tickets.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name} · {formatEtb(item.price)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Field
-        label="Quantity"
-        name="quantity"
-        type="number"
-        value={String(quantity)}
-        onChange={(value) => setQuantity(Math.max(1, Number(value) || 1))}
-      />
-      <Submit label={loading ? "Saving..." : `Take cash — ${formatEtb(total)}`} disabled={loading} />
-      {sold ? (
-        <div className="rounded-[1.25rem] border border-amber-300/30 bg-amber-300/10 px-4 py-3">
-          <p className="text-sm font-semibold text-amber-200">Sale recorded</p>
-          <p className="mt-1 text-sm text-white/60">
-            {quantity} × {ticket.name} · {formatEtb(total)}.{" "}
-            <Link href="/pos/sales" className="text-amber-300 hover:underline">
-              View sales
-            </Link>
-          </p>
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Buyer name"
+            name="buyer_name"
+            placeholder="Walk-in"
+            required={false}
+          />
+          <Field
+            label="Buyer phone"
+            name="buyer_phone"
+            placeholder="251911190100"
+            required={false}
+          />
         </div>
-      ) : null}
+      </div>
+
+      <div className="space-y-4">
+        <div className="rounded-[1.25rem] border border-white/10 bg-black/25 p-5">
+          <p className="text-[11px] tracking-[0.16em] text-white/40 uppercase">Order</p>
+          <p className="mt-3 text-lg font-semibold">{selectedEvent?.title}</p>
+          <p className="mt-1 text-sm text-white/55">
+            {quantity} × {ticket.name}
+          </p>
+          <p className="mt-1 text-xs text-white/45">{left} tickets left on this type</p>
+          <p className="mt-6 text-3xl font-bold text-amber-300">{formatEtb(total)}</p>
+          <p className="mt-2 text-sm text-white/50">Cash only. Tickets issue as soon as you confirm.</p>
+        </div>
+        <Submit
+          label={loading ? "Recording..." : `Take cash · ${formatEtb(total)}`}
+          disabled={loading || left < 1}
+        />
+        {saleRef ? (
+          <div className="rounded-[1.25rem] border border-amber-300/30 bg-amber-300/10 px-4 py-3">
+            <p className="text-sm font-semibold text-amber-200">Sale recorded</p>
+            <p className="mt-1 text-sm text-white/60">
+              Booking <span className="text-amber-300">{saleRef}</span>.{" "}
+              <Link href="/pos/sales" className="text-amber-300 hover:underline">
+                View sales
+              </Link>
+            </p>
+            <button
+              type="button"
+              className="mt-3 text-sm text-white/70 underline hover:text-amber-300"
+              onClick={() => {
+                setSaleRef(null);
+                setQuantity(1);
+              }}
+            >
+              New sale
+            </button>
+          </div>
+        ) : null}
+      </div>
     </form>
   );
 }
@@ -1226,14 +1644,21 @@ export function ScanForm() {
         }
       }}
     >
+      <p className="text-sm text-white/55">
+        Prefer the phone camera: open the ticket QR and it lands on the check-in page. Use this
+        field when you need to type a token or ticket number.
+      </p>
       <Field
-        label="QR code or reference"
+        label="QR token or ticket reference"
         name="code"
         value={code}
-        onChange={setCode}
-        placeholder="Scan or paste the QR token"
+        onChange={(value) => {
+          setCode(value);
+          setResult("idle");
+        }}
+        placeholder="Paste token or TKT-..."
       />
-      <Submit label={loading ? "Checking..." : "Check in"} disabled={loading} />
+      <Submit label={loading ? "Checking..." : "Check in"} disabled={loading || !code.trim()} />
       {result === "valid" ? (
         <div className="rounded-[1.25rem] border border-amber-300/30 bg-amber-300/10 px-4 py-3">
           <p className="text-sm font-semibold text-amber-200">Ticket accepted</p>

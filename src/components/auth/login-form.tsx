@@ -1,8 +1,9 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -12,6 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, api } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
+import { safeReturnPath } from "@/lib/auth/return-path";
+import type { Session } from "@/lib/auth/types";
 
 const schema = z.object({
   email: z.email(),
@@ -20,9 +23,18 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
+function homeForRole(role: string | null | undefined) {
+  if (role === "scanner") return "/scan";
+  if (role === "pos") return "/pos";
+  if (role === "organizer") return "/organizer";
+  if (role === "administrator" || role === "admin") return "/admin";
+  if (role === "attendee") return "/bookings";
+  return "/";
+}
+
 export function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { email: "", password: "" },
@@ -30,10 +42,17 @@ export function LoginForm() {
 
   async function onSubmit(values: FormValues) {
     try {
-      await api(endpoints.login, { method: "POST", body: values });
-      const next = searchParams.get("next");
-      router.push(next && next.startsWith("/") ? next : "/dashboard");
-      router.refresh();
+      const session = await api<Session>(endpoints.login, {
+        method: "POST",
+        body: values,
+      });
+      queryClient.setQueryData(["session"], session);
+      const next = safeReturnPath(
+        searchParams.get("next"),
+        homeForRole(session?.user?.role)
+      );
+      // Full navigation so auth cookies are definitely present on the next document.
+      window.location.assign(next);
     } catch (error) {
       toast.error(error instanceof ApiError ? error.message : "Login failed");
     }

@@ -5,15 +5,19 @@ import { PosSaleForm } from "@/components/desk/sample-forms";
 
 export default function PosPage() {
   return (
-    <main className="mx-auto max-w-xl px-4 py-10 sm:px-6 lg:py-14">
+    <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
       <DeskHeader
         eyebrow="Point of sale"
         title="Cash sale"
-        description="Pick the event and ticket, take the cash, and issue the pass."
-        actions={<DeskLink href="/pos/sales">Sales history</DeskLink>}
+        description="Door and box-office sales. Staff take cash, pick a ticket type, and the pass is issued immediately."
+        actions={
+          <DeskLink href="/pos/sales" tone="solid">
+            Sales history
+          </DeskLink>
+        }
       />
       <div className="mt-10">
-        <DeskPanel>
+        <DeskPanel title="New sale">
           <PosSaleForm />
         </DeskPanel>
       </div>

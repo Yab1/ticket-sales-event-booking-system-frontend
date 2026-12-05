@@ -46,7 +46,12 @@ export function proxy(request: NextRequest) {
   }
 
   if ((!access || tokenExpired(access)) && !isPublic) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    const loginUrl = new URL("/login", request.url);
+    const next = `${pathname}${request.nextUrl.search}`;
+    if (next !== "/login") {
+      loginUrl.searchParams.set("next", next);
+    }
+    return NextResponse.redirect(loginUrl);
   }
 
   if (access) {
@@ -65,6 +70,18 @@ export function proxy(request: NextRequest) {
     }
 
     if (pathname.startsWith("/scan") && !roles.includes("scanner")) {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
+
+    if (
+      pathname.startsWith("/bookings") &&
+      !roles.some((role) =>
+        role === "attendee" ||
+        role === "organizer" ||
+        role === "administrator" ||
+        role === "admin"
+      )
+    ) {
       return NextResponse.redirect(new URL("/dashboard", request.url));
     }
   }

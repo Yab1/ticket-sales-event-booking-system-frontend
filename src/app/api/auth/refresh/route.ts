@@ -10,7 +10,7 @@ import { backendEndpoints } from "@/lib/api/endpoints";
 
 function safeNextPath(value: string | null) {
   if (!value || !value.startsWith("/") || value.startsWith("//")) {
-    return "/dashboard";
+    return "/";
   }
   return value;
 }

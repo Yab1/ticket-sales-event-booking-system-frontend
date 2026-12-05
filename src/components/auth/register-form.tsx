@@ -1,8 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -12,6 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, api } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
+import { safeReturnPath } from "@/lib/auth/return-path";
+import type { Session } from "@/lib/auth/types";
 
 const schema = z.object({
   username: z.string().min(1, "Username is required"),
@@ -23,7 +26,8 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 export function RegisterForm() {
-  const router = useRouter();
+  const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { username: "", email: "", password: "", phone_number: "" },
@@ -31,7 +35,7 @@ export function RegisterForm() {
 
   async function onSubmit(values: FormValues) {
     try {
-      await api(endpoints.register, {
+      const session = await api<Session>(endpoints.register, {
         method: "POST",
         body: {
           username: values.username,
@@ -40,8 +44,8 @@ export function RegisterForm() {
           phone_number: values.phone_number ? Number(values.phone_number) : null,
         },
       });
-      router.push("/dashboard");
-      router.refresh();
+      queryClient.setQueryData(["session"], session);
+      window.location.assign(safeReturnPath(searchParams.get("next"), "/bookings"));
     } catch (error) {
       toast.error(
         error instanceof ApiError ? error.message : "Registration failed"

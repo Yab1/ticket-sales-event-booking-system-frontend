@@ -5,6 +5,7 @@ import { ArrowUpRight, Ticket } from "lucide-react";
 
 import { useQueries, useQuery } from "@tanstack/react-query";
 
+import { ApiError } from "@/lib/api/client";
 import { fetchBookings, fetchEvent, fetchTicketTypes } from "@/lib/api/loaders";
 import { type Booking, bookingPath, listResults } from "@/lib/api/ticketing";
 import { formatDateOnly, formatEtb, mediaUrl } from "@/lib/catalog";
@@ -38,8 +39,8 @@ function ticketCount(booking: Booking) {
 
 export default function BookingsPage() {
   const bookingsQuery = useQuery({
-    queryKey: ["bookings"],
-    queryFn: () => fetchBookings({ limit: 50, offset: 0 }),
+    queryKey: ["bookings", "mine"],
+    queryFn: () => fetchBookings({ scope: "mine", limit: 50, offset: 0 }),
   });
   const bookings = listResults(bookingsQuery.data ?? []);
 
@@ -94,6 +95,23 @@ export default function BookingsPage() {
 
       {bookingsQuery.isLoading ? (
         <p className="mt-12 text-sm text-white/55">Loading bookings...</p>
+      ) : bookingsQuery.isError ? (
+        <div className="mt-12 rounded-[1.5rem] border border-dashed border-rose-300/30 bg-[#1A1D24]/60 px-6 py-14 text-center">
+          <p className="text-lg font-semibold">Could not load bookings</p>
+          <p className="mt-2 text-sm text-white/55">
+            {bookingsQuery.error instanceof ApiError && bookingsQuery.error.status === 403
+              ? "This account cannot view attendee bookings. Use Sales or POS history instead."
+              : bookingsQuery.error instanceof Error
+                ? bookingsQuery.error.message
+                : "Something went wrong."}
+          </p>
+          <Link
+            href="/events"
+            className="mt-6 inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-black transition hover:bg-amber-300"
+          >
+            Browse events
+          </Link>
+        </div>
       ) : bookings.length === 0 ? (
         <div className="mt-12 rounded-[1.5rem] border border-dashed border-white/15 bg-[#1A1D24]/60 px-6 py-14 text-center">
           <p className="text-lg font-semibold">No bookings yet</p>

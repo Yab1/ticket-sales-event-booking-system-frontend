@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -26,16 +26,29 @@ type NavLink = {
 
 export function SiteFrame({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const queryClient = useQueryClient();
   const { data: session, isLoading } = useSession();
+  const loginHref =
+    pathname && pathname !== "/login"
+      ? `/login?next=${encodeURIComponent(pathname)}`
+      : "/login";
   const user = session?.user;
   const [signingOut, setSigningOut] = useState(false);
 
   const links = useMemo<NavLink[]>(
     () => [
       { href: "/events", label: "Events", show: true },
-      { href: "/bookings", label: "Bookings", show: Boolean(user) },
-      { href: "/tickets", label: "Tickets", show: Boolean(user) },
+      {
+        href: "/bookings",
+        label: "Bookings",
+        show: hasPermission(user?.roles, "bookings:view"),
+      },
+      {
+        href: "/tickets",
+        label: "Tickets",
+        show: hasPermission(user?.roles, "tickets:view"),
+      },
       {
         href: "/organizer",
         label: "Organizer",
@@ -141,7 +154,7 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
               </DropdownMenu>
             ) : (
               <Link
-                href="/login"
+                href={loginHref}
                 className="inline-flex h-8 items-center rounded-full border border-white/20 px-3 text-sm transition hover:border-amber-300 hover:bg-amber-300 hover:text-black"
               >
                 Sign in

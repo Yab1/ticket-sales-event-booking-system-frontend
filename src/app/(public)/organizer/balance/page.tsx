@@ -3,8 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { DeskHeader, DeskLink, DeskPanel, DeskTable, StatusPill, StatGrid } from "@/components/desk/desk-ui";
-import { PayoutRequestForm } from "@/components/desk/sample-forms";
-import { fetchBalance, fetchPayouts } from "@/lib/api/loaders";
+import { PayoutAccountsEditor, PayoutRequestForm } from "@/components/desk/sample-forms";
+import { fetchBalance, fetchPayoutAccounts, fetchPayouts } from "@/lib/api/loaders";
 import { listResults } from "@/lib/api/ticketing";
 import { formatDateTime, formatEtb } from "@/lib/catalog";
 
@@ -17,10 +17,15 @@ export default function OrganizerBalancePage() {
     queryKey: ["payouts", "organizer"],
     queryFn: () => fetchPayouts({ limit: 100, offset: 0 }),
   });
+  const accountsQuery = useQuery({
+    queryKey: ["payout-accounts"],
+    queryFn: fetchPayoutAccounts,
+  });
   const payouts = listResults(payoutsQuery.data ?? []);
+  const accounts = listResults(accountsQuery.data ?? []);
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
       <DeskHeader
         eyebrow="Organizer"
         title="Balance"
@@ -74,6 +79,16 @@ export default function OrganizerBalancePage() {
                 />,
               ])}
             />
+          )}
+        </DeskPanel>
+      </div>
+
+      <div className="mt-6">
+        <DeskPanel title="Payout accounts">
+          {accountsQuery.isLoading ? (
+            <p className="text-sm text-white/55">Loading accounts...</p>
+          ) : (
+            <PayoutAccountsEditor accounts={accounts} />
           )}
         </DeskPanel>
       </div>

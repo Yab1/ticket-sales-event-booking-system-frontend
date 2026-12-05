@@ -46,6 +46,7 @@ export const endpoints = {
     balance: "/api/ticketing/balance",
     payoutAccounts: "/api/ticketing/payout-accounts",
     payoutAccountCreate: "/api/ticketing/payout-accounts/create",
+    payoutAccountUpdate: (id: string) => `/api/ticketing/payout-accounts/${id}/update`,
     payouts: "/api/ticketing/payouts",
     payoutCreate: "/api/ticketing/payouts/create",
     payoutApprove: (id: string) => `/api/ticketing/payouts/${id}/approve`,

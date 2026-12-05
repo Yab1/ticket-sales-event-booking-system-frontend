@@ -9,7 +9,7 @@ export default function ScanPage() {
       <DeskHeader
         eyebrow="Scanner"
         title="Check in"
-        description="Paste the QR token or ticket reference, then confirm entry."
+        description="Scan the ticket QR with your phone camera, or paste the token / ticket reference here."
         actions={<DeskLink href="/scan/attendance">Attendance</DeskLink>}
       />
       <div className="mt-10">

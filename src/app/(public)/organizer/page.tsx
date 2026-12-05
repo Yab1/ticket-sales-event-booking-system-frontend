@@ -39,12 +39,14 @@ export default function OrganizerDashboardPage() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
       <DeskHeader
-        eyebrow="Organizer"
+        eyebrow={organizerQuery.data?.reference_id ?? "Organizer"}
         title={organizerQuery.data?.name ?? "Organizer"}
-        description="Sales, attendance, and balance for your events — POS and scanners stay on your team page."
+        description="Sales, attendance, and balance for your events. POS and scanners stay on your team page."
         actions={
           <>
+            <DeskLink href="/organizer/settings">Settings</DeskLink>
             <DeskLink href="/organizer/events">Events</DeskLink>
+            <DeskLink href="/organizer/sales">Sales</DeskLink>
             <DeskLink href="/organizer/team">Team</DeskLink>
             <DeskLink href="/organizer/balance" tone="solid">
               Balance
@@ -72,9 +74,12 @@ export default function OrganizerDashboardPage() {
         <DeskPanel
           title="Recent events"
           action={
-            <DeskLink href="/organizer/events/new" tone="solid">
-              Create event
-            </DeskLink>
+            <div className="flex flex-wrap gap-2">
+              <DeskLink href="/organizer/sales">Sales</DeskLink>
+              <DeskLink href="/organizer/events/new" tone="solid">
+                Create event
+              </DeskLink>
+            </div>
           }
         >
           {eventsQuery.isLoading ? (
