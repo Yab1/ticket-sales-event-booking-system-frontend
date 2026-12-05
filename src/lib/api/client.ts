@@ -38,8 +38,6 @@ function redirectToLogin() {
   const next = `${window.location.pathname}${window.location.search}`;
   const loginUrl =
     next && next !== "/" ? `/login?next=${encodeURIComponent(next)}` : "/login";
-  // Fetch helper sits outside React, so the router is not available here.
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full navigation drops the expired session
   window.location.assign(loginUrl);
 }
 

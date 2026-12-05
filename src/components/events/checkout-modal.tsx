@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Ticket, X } from "lucide-react";
@@ -44,21 +44,20 @@ export function CheckoutModal({
   const { data: session, isLoading: sessionLoading } = useSession();
   const [loading, setLoading] = useState(false);
   const [state, setState] = useState<"idle" | "success" | "failed">("idle");
-  const [bookingId, setBookingId] = useState<string | null>(null);
   const [bookingRef, setBookingRef] = useState<string | null>(null);
 
   const cover = mediaUrl(event.cover_image);
   const total = Number.parseFloat(ticket.price) * quantity;
   const loginHref = `/login?next=${encodeURIComponent(eventPath(event))}`;
 
-  useEffect(() => {
-    if (!open) {
+  function handleOpenChange(next: boolean) {
+    if (!next) {
       setState("idle");
-      setBookingId(null);
       setBookingRef(null);
       setLoading(false);
     }
-  }, [open]);
+    onOpenChange(next);
+  }
 
   async function runCheckout(outcome: "succeeded" | "failed") {
     setLoading(true);
@@ -74,7 +73,6 @@ export function CheckoutModal({
           },
         }
       );
-      setBookingId(booking.id);
       setBookingRef(booking.reference_id);
 
       const payment = await api<{ id: string }>(
@@ -107,7 +105,7 @@ export function CheckoutModal({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="w-[calc(100vw-2rem)] max-w-2xl overflow-hidden rounded-[1.25rem] border border-white/10 bg-[#1A1D24] p-0 text-white shadow-[0_24px_60px_-20px_rgba(0,0,0,0.75)]">
         <div className="relative overflow-hidden">
           <div className="relative h-52 bg-black/40 sm:h-60">

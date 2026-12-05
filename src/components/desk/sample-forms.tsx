@@ -12,7 +12,6 @@ import { ApiError, api } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import {
   fetchEvents,
-  fetchOrganizers,
   fetchPayoutAccounts,
   fetchPlatformSettings,
   fetchTicketTypes,
@@ -601,17 +600,18 @@ export function TicketTypesEditor({
   );
   const [saving, setSaving] = useState(false);
   const locked = event.status === "cancelled";
-  const selected = tickets.find((ticket) => ticket.id === selectedId) ?? null;
-
-  useEffect(() => {
-    if (selectedId === "new") {
-      return;
-    }
-    if (selectedId && tickets.some((ticket) => ticket.id === selectedId)) {
-      return;
-    }
-    setSelectedId(tickets[0]?.id ?? (locked ? null : "new"));
-  }, [locked, selectedId, tickets]);
+  const selected =
+    selectedId === "new"
+      ? null
+      : (tickets.find((ticket) => ticket.id === selectedId) ?? null);
+  const fallbackId = tickets[0]?.id ?? (locked ? null : "new");
+  const selectionValid =
+    selectedId === "new" ||
+    (typeof selectedId === "string" &&
+      tickets.some((ticket) => ticket.id === selectedId));
+  if (!selectionValid && selectedId !== fallbackId) {
+    setSelectedId(fallbackId);
+  }
 
   async function refreshTickets() {
     await queryClient.invalidateQueries({
@@ -1000,12 +1000,14 @@ export function ManageEventStatus({
   status: string;
 }) {
   const [current, setCurrent] = useState(status);
+  const [seenStatus, setSeenStatus] = useState(status);
   const [loading, setLoading] = useState(false);
   const queryClient = useQueryClient();
 
-  useEffect(() => {
+  if (status !== seenStatus) {
+    setSeenStatus(status);
     setCurrent(status);
-  }, [status]);
+  }
 
   async function run(action: "published" | "cancelled") {
     setLoading(true);
@@ -1223,17 +1225,17 @@ export function PayoutAccountsEditor({
   );
   const [saving, setSaving] = useState(false);
   const selected =
-    accounts.find((account) => account.id === selectedId) ?? null;
-
-  useEffect(() => {
-    if (selectedId === "new") {
-      return;
-    }
-    if (selectedId && accounts.some((account) => account.id === selectedId)) {
-      return;
-    }
-    setSelectedId(accounts[0]?.id ?? "new");
-  }, [accounts, selectedId]);
+    selectedId === "new"
+      ? null
+      : (accounts.find((account) => account.id === selectedId) ?? null);
+  const fallbackId = accounts[0]?.id ?? "new";
+  const selectionValid =
+    selectedId === "new" ||
+    (typeof selectedId === "string" &&
+      accounts.some((account) => account.id === selectedId));
+  if (!selectionValid && selectedId !== fallbackId) {
+    setSelectedId(fallbackId);
+  }
 
   async function refreshAccounts() {
     await queryClient.invalidateQueries({ queryKey: ["payout-accounts"] });
@@ -1938,10 +1940,12 @@ export function ScanForm() {
 
 export function PayoutTable({ initial = [] }: { initial?: PayoutRequest[] }) {
   const [rows, setRows] = useState(initial);
+  const [seenInitial, setSeenInitial] = useState(initial);
 
-  useEffect(() => {
+  if (initial !== seenInitial) {
+    setSeenInitial(initial);
     setRows(initial);
-  }, [initial]);
+  }
 
   return (
     <DeskTable
@@ -2037,10 +2041,12 @@ export function OrganizerApprovalTable({
   initial?: OrganizerProfile[];
 }) {
   const [rows, setRows] = useState(initial);
+  const [seenInitial, setSeenInitial] = useState(initial);
 
-  useEffect(() => {
+  if (initial !== seenInitial) {
+    setSeenInitial(initial);
     setRows(initial);
-  }, [initial]);
+  }
 
   return (
     <DeskTable
